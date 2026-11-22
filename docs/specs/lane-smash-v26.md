@@ -50,4 +50,17 @@ The shared numeric face drives cadence, power, resistance, heart-rate values, ti
 
 ## Device installation and measured delivery
 
-Pending installation verification. Before packaging, the owner's ride finished normally and the tablet displayed its completed result. No ride was interrupted. Actual device measurements will be added after installing the signed package.
+Installed in place over Wi-Fi on the Original Bike (Android 11) on November 22, 2026. The owner's ride finished normally before installation; no ride was interrupted. `adb install -r` returned Success. Android reports code 34 / `1.2.0-lane-smash.26`; the package UID and original installation timestamp are unchanged. The selector displayed **Bike connected · ready** and retained saved records. Music, sound effects and best-ride ghost remain On; no settings were changed for verification. No test ride was added to personal history.
+
+Actual delivery, measured from the adopted V1 buffer while stationary:
+
+| Window | Frames | Mean interval | Min / max | Latest sample age |
+| --- | --- | --- | --- | --- |
+| 1 | 50 | 100.163 ms | 91 / 107 ms | 56 ms |
+| 2 | 50 | 100.245 ms | 97 / 102 ms | 40 ms |
+| 3 | 50 | 100.286 ms | 99 / 102 ms | 24 ms |
+| 4 | 50 | 100.184 ms | 98 / 103 ms | 1 ms |
+
+Each window covers the recent five seconds and is sampled ten seconds apart. The adopted path is **IV1Interface, callback mode**: approximately **10 delivered frames per second**, with no fallback polling. All four windows contain zero resistance changes, so this establishes callback delivery cadence, not physical knob-to-screen latency. The remaining physical sensor/firmware latency cannot be inferred from idle callbacks.
+
+The tablet globally suppresses Info logs; the two sensor tags were temporarily enabled for measurement and restored to their original empty overrides afterward. No network endpoint, personal record values, screenshots or private signing material are committed. Startup/selector verification showed no fatal, parse or script errors; existing platform warnings include the unsupported Vulkan capability (OpenGL is used), XR property warning and Room cursor-window retries.

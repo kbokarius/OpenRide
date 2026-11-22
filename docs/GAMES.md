@@ -2552,3 +2552,5 @@ The preview shows previous best and a one-point-higher goal. `Game.intro_ready()
 
 
 Revision 26 keeps the records bridge/Room schema unchanged and accepts scoring versions 1–13. Incoming-bomb passes award 3,600; hits/avoidance star credit retain 1,800. New rules settle lanes for 100 ms and preserve exact announced sections through cooldown. Both ordinary renderers use `render_event_limit()` to avoid speculative/skipped geometry. Sensor fallback is 100 ms on IO; actual delivery statistics are logged every ten seconds. See [revision-26 verification](specs/lane-smash-v26.md).
+
+Signed build 34 / `1.2.0-lane-smash.26` was installed in place on November 22, 2026. The Original Bike reported V1 callback mode at about 100.2 ms per frame (91–107 ms observed interval bounds), with no fallback polling. The selector was sensor-ready and retained records. See the [device verification](specs/lane-smash-v26.md#device-installation-and-measured-delivery); this stationary measurement does not establish physical knob latency.

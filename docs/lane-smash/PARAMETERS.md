@@ -1,6 +1,6 @@
 # Current gameplay and presentation parameters
 
-Verified against revision-26 source November 22, 2026. Signed build 34 is prepared; device verification is pending. This is a tuning reference; [Rules](RULES.md) explains behavior, [Presentation](PRESENTATION.md) explains the look/audio, and [Architecture](ARCHITECTURE.md) explains ownership and persistence.
+Verified against revision-26 source November 22, 2026. Signed build 34 is installed and verified on the Original Bike. This is a tuning reference; [Rules](RULES.md) explains behavior, [Presentation](PRESENTATION.md) explains the look/audio, and [Architecture](ARCHITECTURE.md) explains ownership and persistence.
 
 ## Units and release state
 
@@ -9,7 +9,7 @@ Verified against revision-26 source November 22, 2026. Signed build 34 is prepar
 - **Road seconds** are distance divided by the maximum rules speed, 60 km/h. One road-second is 16⅔ rules-metres, drawn as 50 world metres. At a constant cadence below 140 rpm, actual seconds = road seconds × 140 / rpm. At zero cadence the road does not advance. Section lengths and mine spacing use road time; attack timers and the final-minute cooldown use active time.
 - The model uses design units, multiplied by `LaneSmashBike.SCALE = 1.3`. These dimensions describe game geometry, not a real motorcycle specification.
 - Current source rules: course **14**, generator **11**, scoring **13**, envelope **1**. Committed section presentation, doubled pass rewards and faster settling create new comparison keys. Course 13 retains scoring 12. Course 12 retains scoring 11 and mine-free gaps; course 11 retains scoring 10; older saved snapshots and histories remain readable. Kid and all adult resistance bands are unchanged.
-- Latest signed APK and verified device installation: **33 / 1.2.0-lane-smash.25**, adding pre-ride personal score targets and compatible ghosts across updates. Installed in place over Wi-Fi on November 20, 2026. See the [build and installation record](../specs/lane-smash-v25.md#build-and-installation).
+- Latest signed APK and verified device installation: **34 / 1.2.0-lane-smash.26**, with stronger bomb rewards, committed sections, numeric typography and sensor diagnostics, plus ghost endpoint hardening. Installed in place over Wi-Fi on November 22, 2026. See the [build and installation record](../specs/lane-smash-v26.md#device-installation-and-measured-delivery).
 
 ## Course generation and pacing
 
@@ -62,7 +62,7 @@ Source: [NeonRules.gd](../../games/games/neon_vector/NeonRules.gd) (`lane_step`,
 | Within-lane travel | Centre ±28% of a lane (±1.176 world metres) |
 | Steering follow rate | **24/s**; **40/s** for 0.18 s after crossing a lane threshold. 90% response in about 96 ms / 58 ms after a received change; frame-rate independent, no prediction |
 | Fallback / diagnostics | 100 ms polling only when no push path wins; IO dispatcher; actual delivery statistics logged every 10 seconds over the recent 5-second buffer |
-| Sensor reporting request | Original Bike V1 path: **100 ms / 10 Hz requested** in build 31 onward (previous build 30 requested 200 ms / 5 Hz). Firmware can limit/ignore this; actual delivery/measurement latency is not established by the request |
+| Sensor reporting request | Original Bike V1 path: **100 ms / 10 Hz requested** in build 31 onward (previous build 30 requested 200 ms / 5 Hz). Firmware can limit/ignore this. Build 34 measurement on the Original Bike: V1 callbacks, 50 frames per five-second window, mean 100.16–100.29 ms, min/max 91–107 ms. Stationary delivery was measured; physical knob-to-screen latency was not |
 | Resistance readout | Checks current input every rendered frame; changes the cached label only when the rounded resistance changes. RPM, watts and heart-rate readouts retain the one-second text interval |
 | Target highlight fade | 0.32 s; color `#c6ecff` |
 | Target selection | Active attack lane, else current/next event lane, else last target; stays present through approaches and interruptions |

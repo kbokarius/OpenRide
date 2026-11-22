@@ -32,4 +32,4 @@ Verified results:
 - The first capture assertion assumed no preexisting portal fade. It was corrected to verify that the new 50% opacity multiplies the renderer's existing opacity; the final capture passed. This was a harness correction, not a gameplay change.
 - Native capture exits successfully with the same four ObjectDB/two resource shutdown diagnostics documented for the previous revision-25 capture. No in-session script error occurred in the final run. This is not a new physical-device or endurance validation.
 
-No personal backup or real ride trace is checked into the repository. Build 33 remains installed; the hardening source is ready for a subsequent signed build.
+No personal backup or real ride trace is checked into the repository. Build 33 remained installed at the time of this source validation. The hardening was subsequently included in signed build 34, installed November 22, 2026; see [revision 26](lane-smash-v26.md#device-installation-and-measured-delivery).

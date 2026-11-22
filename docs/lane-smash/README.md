@@ -1,8 +1,8 @@
 # Lane Smash — living technical reference
 
-Current source: revision 26, with stronger bomb-pass rewards, committed section previews, exact cooldown handoffs, 100 ms fallback polling/settling and genuinely tabular live numerals. Course 14 / generator 11 / scoring 13 preserves older snapshots. Updated November 22, 2026. Signed build 34 is prepared; installation verification is pending.
+Current source: revision 26, with stronger bomb-pass rewards, committed section previews, exact cooldown handoffs, 100 ms fallback polling/settling and genuinely tabular live numerals. Course 14 / generator 11 / scoring 13 preserves older snapshots. Updated November 22, 2026. Signed build 34 is installed and verified on the Original Bike.
 
-Latest signed APK and verified Peloton installation: code **33** (`1.2.0-lane-smash.25`), installed in place over Wi-Fi on November 20, 2026. See [Parameters](PARAMETERS.md#units-and-release-state) and the [revision-25 build and installation record](../specs/lane-smash-v25.md#build-and-installation).
+Latest signed APK and verified Peloton installation: code **34** (`1.2.0-lane-smash.26`), installed in place over Wi-Fi on November 22, 2026. Actual V1 callbacks averaged about 100.2 ms, without fallback polling. See [Parameters](PARAMETERS.md#units-and-release-state) and the [revision-26 installation and measurement record](../specs/lane-smash-v26.md#device-installation-and-measured-delivery).
 
 This directory describes the current game. Versioned files under `docs/specs/` preserve past decisions and validation; they are historical when they disagree with this reference.
 
