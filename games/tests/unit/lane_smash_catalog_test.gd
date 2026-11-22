@@ -318,6 +318,7 @@ func test_adjacent_targets_are_separated_and_rest_on_the_road() -> void:
 	# New tracks leave empty road between sections; saved rides from earlier generators have
 	# sections that touch. Close the gaps inside each lane block to exercise that layout.
 	var course := NeonCourse.load_course("ls_10_01")
+	course.courseVersion = 13  # Historical layouts may preview both touching sections.
 	for i in range(1, course.events.size()):
 		var earlier: Dictionary = course.events[i - 1]
 		var later: Dictionary = course.events[i]

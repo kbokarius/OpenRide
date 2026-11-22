@@ -11,6 +11,7 @@ const WARNING_MS := 11000
 const HALF_LENGTH := 20.0
 const RIDER_RADIUS := 1.5
 const POINTS := 100
+const PASS_POINTS := 200  ## v13: twice a full Collect section; hit penalty stays unchanged.
 const SCREEN_SLOTS := [Vector2(0.23, 0.43), Vector2(0.80, 0.43), Vector2(0.37, 0.32), Vector2(0.65, 0.32), Vector2(0.18, 0.50), Vector2(0.82, 0.50)]
 var schedule: Array = []
 var shots: Array[Dictionary] = []
@@ -169,14 +170,16 @@ func update(rules: RefCounted) -> void:
 		shot.hit = not cleared and (bool(shot.get("rapid", false)) or absf(rules.road_distance() - float(shot.targetMeters)) <= HALF_LENGTH + RIDER_RADIUS)
 		var points: int = POINTS * rules.score_scale
 		rules.max_base_units += points * NeonRules.UNIT
-		rules.max_units += points * NeonRules.UNIT
+		var pass_points: int = PASS_POINTS * rules.score_scale if rules.scoring_version >= 13 else points
+		rules.max_barrage_bonus_units += (pass_points - points) * NeonRules.UNIT
+		rules.max_units += pass_points * NeonRules.UNIT
 		if bool(shot.hit):
 			shot.points = -rules.lose_points(points)
 			shot.outcome = "hit"
 		else:
 			var passed: bool = rules.road_distance() > float(shot.targetMeters)
 			shot.outcome = "passed" if passed else "held_back"
-			shot.points = points if passed or rules.scoring_version < 6 else 0
+			shot.points = pass_points if passed or rules.scoring_version < 6 else 0
 			rules.score_units += int(shot.points) * NeonRules.UNIT
 			# Stars measure successful avoidance; the points reward only passing in v6.
 			rules.base_units += points * NeonRules.UNIT

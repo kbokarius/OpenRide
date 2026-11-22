@@ -32,7 +32,7 @@ const CAPTION := 30
 
 static var _shared: LaneSmashMenuTheme
 static var _caps: FontVariation
-static var _tabular: FontVariation
+const NUMBER_FONT := preload("res://assets/fonts/LaneSmashNumbers-SemiBold.ttf")
 
 
 func _init() -> void:
@@ -50,18 +50,14 @@ static func shared() -> LaneSmashMenuTheme:
 func caps_font() -> Font:
 	if _caps == null:
 		_caps = FontVariation.new()
-		_caps.base_font = font()
+		_caps.base_font = tabular_font()
 		_caps.spacing_glyph = 3
 	return _caps
 
 
 ## The face with fixed-width digits, for numbers that change in place.
 func tabular_font() -> Font:
-	if _tabular == null:
-		_tabular = FontVariation.new()
-		_tabular.base_font = font()
-		_tabular.opentype_features = {"tnum": 1}
-	return _tabular
+	return NUMBER_FONT
 
 
 ## A small capital section label ("TRACK LIBRARY").
@@ -167,6 +163,7 @@ func hud_skin() -> Dictionary:
 	hud_panel.content_margin_top = 6
 	hud_panel.content_margin_bottom = S1 + 2
 	skin["panel"] = hud_panel
+	skin["number_font"] = tabular_font()
 	return skin
 
 

@@ -32,9 +32,7 @@ func _init() -> void:
 	add_child(inset)
 	heading = _look.label("TARGET LANE", 34, GameTheme.MUTED)
 	target = _look.label("Turn resistance to steer", 44)
-	var tabular := FontVariation.new()
-	tabular.base_font = target.get_theme_font("font")
-	tabular.opentype_features = {"tnum": 1}
+	var tabular := LaneSmashMenuTheme.shared().tabular_font()
 	target.add_theme_font_override("font", tabular)
 	detail = _look.label("Follow the marked lane.", 34, GameTheme.MUTED)
 	for label in [heading, target, detail]:

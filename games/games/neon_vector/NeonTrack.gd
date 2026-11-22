@@ -104,7 +104,7 @@ var _intro_alpha := 0.0:
 
 func _ready() -> void:
 	_look = LaneSmashMenuTheme.shared()
-	_font = _look.font()
+	_font = _look.tabular_font()
 	_caps = _look.caps_font()
 	_digits = _look.tabular_font()
 	view = SubViewport.new()

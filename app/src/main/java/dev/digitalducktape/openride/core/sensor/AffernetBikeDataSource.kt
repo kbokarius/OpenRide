@@ -4,6 +4,9 @@ import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -56,6 +59,7 @@ class AffernetBikeDataSource(
     private val scope: CoroutineScope,
     private val v1: BoundBikeDataSource,
     private val bikeInterface: PollableBikeDataSource,
+    private val pollDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : BikeDataSource {
 
     /** Production wiring: the two real affernet binder paths. */
@@ -143,6 +147,14 @@ class AffernetBikeDataSource(
         jobs += scope.launch { winner.metrics.collect { _metrics.value = it } }
         // The winner's own state, but a board gone quiet behind a live binding reads Disconnected.
         jobs += scope.watchFrames(winner.connectionState, { winner.framesReceived }, _connectionState)
+        jobs += scope.launch {
+            while (isActive) {
+                delay(10_000L)
+                val stats = winner.samples?.statistics() ?: continue
+                val mode = if (pollJob?.isActive == true) "poll" else "callback"
+                Log.i(TAG, "delivery path=$path mode=$mode $stats")
+            }
+        }
     }
 
     /**
@@ -154,7 +166,7 @@ class AffernetBikeDataSource(
         if (pollJob != null) return
         val job = scope.launch {
             while (isActive) {
-                bikeInterface.pollBikeData()
+                withContext(pollDispatcher) { bikeInterface.pollBikeData() }
                 delay(POLL_INTERVAL_MS)
             }
         }
@@ -171,8 +183,8 @@ class AffernetBikeDataSource(
         /** How long to wait for a pushed frame before polling instead. */
         const val PUSH_GRACE_MS = 5_000L
 
-        /** Poll cadence once pushing has been ruled out; ~1 Hz suits the in-ride metrics UI. */
-        const val POLL_INTERVAL_MS = 1_000L
+        /** Match the 100 ms requested push rate; never poll while a push path is winning. */
+        const val POLL_INTERVAL_MS = 100L
 
         /** How often the race checks for a winner. Short enough to feel instant at ride start. */
         const val RACE_POLL_MS = 100L

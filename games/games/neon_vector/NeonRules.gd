@@ -11,7 +11,8 @@ const TIERS := {"kid": 0, "light": 15, "moderate": 20, "hard": 25, "challenging"
 	"beginner": 20, "intermediate": 24, "advanced": 30, "expert": 34}
 const LANE_STEP := 7.0
 const KID_LANE_STEP := LANE_STEP * 0.5
-const SCORING_VERSION := 12
+const SCORING_VERSION := 13
+const LANE_SETTLE_MS := 100
 const CURRENT_SCORE_SCALE := 18
 ## Machine-gun fire over cadence sections (scoring version 7). Attackers strafe the road ahead
 ## of and behind the rider; holding the section's cadence band keeps the rider in the gap.
@@ -29,6 +30,7 @@ const BURST_SPEED_PRECISION := 1000  ## integer weighted milliseconds / microjou
 ## It never counts toward stars: those rate hitting the band, and the bonus rewards precision.
 const SWEET_HALF_RPM := 3.0
 const SWEET_BONUS_PERCENT := 20
+var max_barrage_bonus_units := 0
 var score_scale := 1
 const MAX_SPEED_MPS := 60.0 / 3.6
 const MAX_CADENCE := 140.0
@@ -145,7 +147,8 @@ func configure(data: Dictionary, difficulty_id: String, watts: float) -> Array[S
 		hazard_states.append({"hit": false, "resolved": false, "penaltyUnits": 0})
 	base_units = 0
 	score_scale = CURRENT_SCORE_SCALE if int(course.courseVersion) >= 7 else 1
-	# Course version selects the rules: 13 guards section gaps (12),
+	# Course version selects the rules: 14 adds committed presentation/pass rewards (13),
+	# 13 guards section gaps (12),
 	# 12 honors announced lanes at handoffs (11),
 	# 11 adds immediate passes/full-section flow (10),
 	# 10 adds lane-checked bombs/cooldown (9),
@@ -153,9 +156,10 @@ func configure(data: Dictionary, difficulty_id: String, watts: float) -> Array[S
 	# fire (7), 7 the 18x scale (6); older snapshots keep the rules they were ridden under.
 	var version := int(course.courseVersion)
 	if distance_based:
-		scoring_version = SCORING_VERSION if version >= 13 else (11 if version == 12 else (10 if version == 11 else (9 if version == 10 else (8 if version == 9 else (7 if version == 8 else (6 if version == 7 else (5 if version >= 6 else (4 if version >= 5 else 3))))))))
+		scoring_version = SCORING_VERSION if version >= 14 else (12 if version == 13 else (11 if version == 12 else (10 if version == 11 else (9 if version == 10 else (8 if version == 9 else (7 if version == 8 else (6 if version == 7 else (5 if version >= 6 else (4 if version >= 5 else 3)))))))))
 	else:
 		scoring_version = 1 if version == 1 else 2
+	max_barrage_bonus_units = 0
 	max_units = NeonCourse.maximum(course, false, reference_power)
 	max_base_units = NeonCourse.maximum(course, true, reference_power)
 	if distance_based:
@@ -274,7 +278,7 @@ func _tick() -> void:
 		selected_lane = lane
 		_candidate_since = elapsed_ms
 		settled_lane = -1
-	elif lane >= 0 and elapsed_ms - _candidate_since >= 150:
+	elif lane >= 0 and elapsed_ms - _candidate_since >= (LANE_SETTLE_MS if scoring_version >= 13 else 150):
 		settled_lane = lane
 	var rpm := float(latest.cadence)
 	_stopped_ms = _stopped_ms + TICK if rpm < 20 else 0
@@ -347,7 +351,7 @@ func _tick() -> void:
 		possible *= score_scale
 		max_base_units += possible - int(state.possibleBaseUnits)
 		state.possibleBaseUnits = possible
-		max_units = max_base_units
+		max_units = max_base_units + max_barrage_bonus_units
 	if scoring_version >= 7 and event.type == "hold":
 		_apply_gunfire(event, state, rpm)
 	if settled_lane < 0 or rpm < 20:
@@ -486,6 +490,14 @@ func cadence_target(lead_ms := CADENCE_PREVIEW_MS) -> Dictionary:
 	return {}
 
 
+## Only the current committed section may be previewed. Later sections can still be
+## replaced by a scheduled attack/cooldown and must not promise points on the road.
+func render_event_limit() -> int:
+	if scoring_version < 13: return events.size()
+	if barrage.active: return 0
+	return mini(events.size(), _event_cursor + 1)
+
+
 func current_event() -> Dictionary:
 	return events[_event_cursor] if _event_cursor < events.size() else {}
 
@@ -565,6 +577,7 @@ func _begin_cooldown() -> void:
 	cooldown = true
 	var at := road_time_ms()
 	var promised := current_event()
+	var promised_state: Dictionary = event_states[_event_cursor] if not promised.is_empty() else {}
 	# An approach already asked the rider to turn the knob. Deliver a complete Collect
 	# there before stepping down, instead of withdrawing that request at the minute mark.
 	var honor_approach := scoring_version >= 11 and not barrage.active and not barrage.completing_section and not promised.is_empty() and at < int(promised.startMs)
@@ -582,6 +595,14 @@ func _begin_cooldown() -> void:
 	event_states.resize(keep)
 	_event_cursor = keep
 	var previous := last_target_lane
+	# Preserve the exact announced section, including cadence limits and finish geometry.
+	# A lane promise alone was insufficient: replacing its hold with Collect made it vanish.
+	if scoring_version >= 13 and honor_approach:
+		events.append(promised)
+		event_states.append(promised_state)
+		at = int(promised.endMs)
+		previous = int(promised.laneIndex)
+		honor_approach = false
 	# First return is never more than three lanes, then step down into lanes 1–2.
 	var lane := previous if honor_approach else maxi(0, previous - 3)
 	for i in 10:

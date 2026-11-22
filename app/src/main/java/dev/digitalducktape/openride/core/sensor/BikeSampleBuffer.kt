@@ -11,10 +11,15 @@ data class BikeSampleBatch(
     val samples: List<BikeSample>,
 )
 
+data class BikeDeliveryStatistics(
+    val frames: Int, val windowMs: Long, val meanMs: Double, val minMs: Long,
+    val maxMs: Long, val ageMs: Long, val resistanceChanges: Int,
+)
+
 /**
  * A bounded, thread-safe delivery log for deterministic game input. Record at the callback /
  * successful poll, never when a UI reads metrics. Five seconds accommodates a slow renderer;
- * the independent 1.5 s freshness and 250 ms stall rules still pause NEON VECTOR sooner.
+ * the independent 1.5 s freshness and 1,000 ms stall rules still pause NEON VECTOR sooner.
  * The injected monotonic clock makes silence, identical samples and expiry testable.
  */
 class BikeSampleBuffer(
@@ -39,6 +44,21 @@ class BikeSampleBuffer(
             deliveries.removeFirst()
         }
         return sample
+    }
+
+    /** Actual delivery intervals, including unchanged readings; no synthetic UI samples. */
+    @Synchronized
+    fun statistics(): BikeDeliveryStatistics {
+        val now = nowMs()
+        val recent = deliveries.filter { it.receivedMs >= now - retainMs }
+        val intervals = recent.zipWithNext { a, b -> b.receivedMs - a.receivedMs }
+        val window = if (recent.size > 1) recent.last().receivedMs - recent.first().receivedMs else 0L
+        return BikeDeliveryStatistics(
+            recent.size, window, if (intervals.isEmpty()) 0.0 else intervals.average(),
+            intervals.minOrNull() ?: 0, intervals.maxOrNull() ?: 0,
+            deliveries.lastOrNull()?.let { now - it.receivedMs } ?: Long.MAX_VALUE,
+            recent.zipWithNext().count { (a, b) -> a.metrics.resistancePercent != b.metrics.resistancePercent },
+        )
     }
 
     @Synchronized

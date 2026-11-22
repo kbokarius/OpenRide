@@ -59,4 +59,25 @@ class BikeSampleBufferTest {
         assertFalse(batch.overflow)
         assertEquals((1L..800L).toList(), batch.samples.map { it.sequence })
     }
+    @Test fun `diagnostics measure deliveries including unchanged resistance without refreshing samples`() {
+        var now = 0L
+        val buffer = BikeSampleBuffer(nowMs = { now })
+        listOf(0L, 100L, 205L, 300L).forEachIndexed { index, time ->
+            now = time
+            buffer.record(BikeMetrics.ZERO.copy(resistancePercent = if (index < 2) 40 else 41))
+        }
+        now = 350L
+        val stats = buffer.statistics()
+        assertEquals(4, stats.frames)
+        assertEquals(100.0, stats.meanMs, 0.001)
+        assertEquals(95L, stats.minMs)
+        assertEquals(105L, stats.maxMs)
+        assertEquals(50L, stats.ageMs)
+        assertEquals(1, stats.resistanceChanges)
+        assertEquals(4L, buffer.readAfter(-1).latestSequence)
+        now = 6000L
+        assertEquals(0, buffer.statistics().frames)
+        assertEquals(5700L, buffer.statistics().ageMs)
+    }
+
 }

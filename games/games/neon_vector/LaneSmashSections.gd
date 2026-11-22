@@ -15,7 +15,7 @@ func update_view(rules: NeonRules, delta: float, rider_lane: float) -> void:
 	flow += delta * (0.25 + float(rules.latest.get("cadence", 0)) / 70.0)
 	var now := rules.road_time_ms()
 	var needed := {}
-	for i in range(maxi(0, rules._event_cursor - 1), rules.events.size()):
+	for i in range(maxi(0, rules._event_cursor - 1), rules.render_event_limit()):
 		var event: Dictionary = rules.events[i]
 		if rules.event_states[i].get("skipped", false) or rules.event_states[i].get("closed", false): continue
 		if int(event.startMs) > now + 16000: break

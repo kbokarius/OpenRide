@@ -575,7 +575,7 @@ func _events(rules: NeonRules, visual_lane: float) -> void:
 		_impacts.clear()
 	for key in _collected.keys():
 		if now - int(_collected[key]) > 2000: _collected.erase(key)
-	for i in range(maxi(0, rules._event_cursor - 1), rules.events.size()):
+	for i in range(maxi(0, rules._event_cursor - 1), rules.render_event_limit()):
 		var event: Dictionary = rules.events[i]
 		if rules.event_states[i].get("skipped", false) or rules.event_states[i].get("closed", false): continue
 		if int(event.startMs) > now + 14500:

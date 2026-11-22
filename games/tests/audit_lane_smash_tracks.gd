@@ -47,6 +47,7 @@ func _run() -> void:
 			var visit_content_ms := 0
 			var visit_started := 0
 			var previous_event := ""
+			var promised_section := {}
 			var started_sections := {}
 			var high_lane_ms := 0
 			var work_ms := 0
@@ -54,6 +55,16 @@ func _run() -> void:
 			var longest_quiet := 0
 			for time in range(0, int(course.durationMs), 50):
 				var event := rules.current_event()
+				if not rules.barrage.active and not rules.barrage.completing_section and not event.is_empty():
+					if promised_section.get("eventId", "") == event.eventId:
+						_check(promised_section == event, id + " announced section changed: " + str(event.eventId))
+					else:
+						if not promised_section.is_empty():
+							_check(rules.road_time_ms() >= int(promised_section.endMs), id + " announced section disappeared: " + str(promised_section.eventId))
+						promised_section = event.duplicate(true)
+					_check(rules.render_event_limit() == rules._event_cursor + 1, id + " speculative future markers")
+				elif rules.barrage.active:
+					_check(rules.render_event_limit() == 0, id + " ordinary markers inside bomb zone")
 				_check(LaneSmashSteering.target_for(rules) >= 0, id + " missing lane guidance at " + str(time))
 				if not rules.barrage.active and not rules.cooldown and not event.is_empty() and rules.road_time_ms() < int(event.startMs):
 					quiet_ms += 50
@@ -104,6 +115,7 @@ func _run() -> void:
 					var state: Dictionary = rules.event_states[index]
 					var expected := int(played.endMs) - int(played.startMs)
 					_check(expected >= (5000 if played.type == "burst" else 10000), id + " short played section " + previous_event)
+					_check(int(state.possibleMs) >= (4990 if played.type == "burst" else 9990), id + " brief actual section " + previous_event)
 					var covered := float(state.possibleTravelUnits) / (NeonRules.MAX_SPEED_MPS * 1000.0)
 					_check(covered >= expected - 30, id + " interrupted section " + previous_event + " road_ms=" + str(covered))
 				previous_event = str(event.get("eventId", ""))

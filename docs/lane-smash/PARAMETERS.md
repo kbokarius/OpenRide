@@ -1,6 +1,6 @@
 # Current gameplay and presentation parameters
 
-Verified against revision-25 source November 20, 2026. Signed build 33 / revision 25 is installed on the Bike. This is a tuning reference; [Rules](RULES.md) explains behavior, [Presentation](PRESENTATION.md) explains the look/audio, and [Architecture](ARCHITECTURE.md) explains ownership and persistence.
+Verified against revision-26 source November 22, 2026. Signed build 34 is prepared; device verification is pending. This is a tuning reference; [Rules](RULES.md) explains behavior, [Presentation](PRESENTATION.md) explains the look/audio, and [Architecture](ARCHITECTURE.md) explains ownership and persistence.
 
 ## Units and release state
 
@@ -8,7 +8,7 @@ Verified against revision-25 source November 20, 2026. Signed build 33 / revisio
 - **Active seconds** are the ride clock. Stopping pedalling consumes them; a sensor interruption freezes them.
 - **Road seconds** are distance divided by the maximum rules speed, 60 km/h. One road-second is 16⅔ rules-metres, drawn as 50 world metres. At a constant cadence below 140 rpm, actual seconds = road seconds × 140 / rpm. At zero cadence the road does not advance. Section lengths and mine spacing use road time; attack timers and the final-minute cooldown use active time.
 - The model uses design units, multiplied by `LaneSmashBike.SCALE = 1.3`. These dimensions describe game geometry, not a real motorcycle specification.
-- Current source rules: course **13**, generator **10**, scoring **12**, envelope **1**. Added gap hazards create new comparison keys. Course 12 retains scoring 11 and mine-free gaps; course 11 retains scoring 10; older saved snapshots and histories remain readable. Kid and all adult resistance bands are unchanged.
+- Current source rules: course **14**, generator **11**, scoring **13**, envelope **1**. Committed section presentation, doubled pass rewards and faster settling create new comparison keys. Course 13 retains scoring 12. Course 12 retains scoring 11 and mine-free gaps; course 11 retains scoring 10; older saved snapshots and histories remain readable. Kid and all adult resistance bands are unchanged.
 - Latest signed APK and verified device installation: **33 / 1.2.0-lane-smash.25**, adding pre-ride personal score targets and compatible ghosts across updates. Installed in place over Wi-Fi on November 20, 2026. See the [build and installation record](../specs/lane-smash-v25.md#build-and-installation).
 
 ## Course generation and pacing
@@ -30,10 +30,10 @@ Source: [LaneSmashCatalog.gd](../../games/games/neon_vector/LaneSmashCatalog.gd)
 | Ordinary block budget | 31 road-seconds: 9 approach + 10 section + 2 gap + 10 section |
 | Burst block budget | 26 / 27 / 28 road-seconds, using a 5 / 6 / 7-second burst instead of Collect |
 | Partial final authored block | Never emits a shortened section; a section that cannot fit is omitted |
-| Cooldown | Requested at 60 active seconds remaining; finish an active section before changing lanes. An already-announced approach gets a full 10-road-second Collect in that lane before stepping down by at most three lanes. Then descend toward lane 1; no mines, bursts or gunfire in the cooldown tail |
+| Cooldown | Requested at 60 active seconds remaining; finish an active section before changing lanes. An already-announced approach keeps its exact section type, cadence limits and full length before stepping down by at most three lanes. Then descend toward lane 1 with Collect-only cooldown sections and no mines or gunfire |
 | Boundary exception | The fixed ride finish can end a section; attack and cooldown handoffs no longer shorten an active section. Very slow/stopped riding can reduce the available cooldown time |
 | Road length | `minutes × 1,000 + 300` rules-metres; sufficient for the 140-rpm speed cap |
-| Latest full-course audit | Revision 24: zero target-following mine hits; 116 tracks, 36.25 simulated hours; four additional speed traces; all six difficulty mappings, including full Kid rides. Adult target-following gaps below 22 active seconds; Nightfall 19.4 seconds. Half-cadence Kid uses twice the traversal-time budget (44-second approaches / 120-second lane visits); Kid Nightfall measured 38.15 seconds. Distances and speed mapping are unchanged. These are measured traces, not guarantees while stopped. |
+| Latest full-course audit | Revision 26: zero target-following mine hits; 116 tracks, 36.25 simulated hours; four additional speed traces; all six difficulty mappings, including full Kid rides. Adult target-following gaps below 22 active seconds; Nightfall 19.4 seconds. Half-cadence Kid uses twice the traversal-time budget (44-second approaches / 120-second lane visits); Kid Nightfall measured 38.15 seconds. Distances and speed mapping are unchanged. These are measured traces, not guarantees while stopped. |
 
 ## Resistance, cadence and guidance
 
@@ -50,7 +50,7 @@ Source: [NeonRules.gd](../../games/games/neon_vector/NeonRules.gd) (`lane_step`,
 | Kid scope | Resistance 0–20 plus 50% Pedal Speed targets on new rides, rounded to nearest whole rpm. Same track geometry, speed mapping, power reference, bombs and scoring formulas. No automatic physical-knob adjustment. |
 | Kid cadence | Warm-up **38–48 rpm**; work lanes 1–2 **43–53**, lanes 3–4 **35–45**, lanes 5–6 **28–38**. Sweet spot remains midpoint ±3 rpm. Saved older rides keep their original bands. |
 | Selector order | First row Kid / Light / Moderate; second row Hard / Challenging / Extreme; same existing button style, 34 px type, 120 px minimum height, 24 px gaps |
-| Lane settling | 150 ms before scoring in a new lane |
+| Lane settling | 100 ms before scoring in a new lane; saved course ≤13 retains 150 ms |
 | Work cadence, lanes 1–2 | 85–105 rpm |
 | Work cadence, lanes 3–4 | 70–90 rpm |
 | Work cadence, lanes 5–6 | 55–75 rpm |
@@ -61,6 +61,7 @@ Source: [NeonRules.gd](../../games/games/neon_vector/NeonRules.gd) (`lane_step`,
 | Lane width | 4.2 world metres |
 | Within-lane travel | Centre ±28% of a lane (±1.176 world metres) |
 | Steering follow rate | **24/s**; **40/s** for 0.18 s after crossing a lane threshold. 90% response in about 96 ms / 58 ms after a received change; frame-rate independent, no prediction |
+| Fallback / diagnostics | 100 ms polling only when no push path wins; IO dispatcher; actual delivery statistics logged every 10 seconds over the recent 5-second buffer |
 | Sensor reporting request | Original Bike V1 path: **100 ms / 10 Hz requested** in build 31 onward (previous build 30 requested 200 ms / 5 Hz). Firmware can limit/ignore this; actual delivery/measurement latency is not established by the request |
 | Resistance readout | Checks current input every rendered frame; changes the cached label only when the rounded resistance changes. RPM, watts and heart-rate readouts retain the one-second text interval |
 | Target highlight fade | 0.32 s; color `#c6ecff` |
@@ -70,7 +71,7 @@ Source: [NeonRules.gd](../../games/games/neon_vector/NeonRules.gd) (`lane_step`,
 | Warning color / extent | Brighter coral-red RGB (0.95, 0.34, 0.38), mixed at up to 92%; local road window −18 to +65 world metres, fully present −4 to +18; fades at ends |
 | Cadence preview | Shared 1,200 active-ms estimate at current speed; current approached section only, no look-ahead across another section; none while stopped ahead of it |
 | Cadence start | Active meter, section and gunfire agree on event ID; first active rendered frame fires, even after a skipped preview; ordinary two-second damage grace remains |
-| Prompt state | UP NEXT with distance during approach; NOW at section start. Section boundaries and each changed resistance reading bypass the one-second text timer. STAY IN THIS LANE appears immediately inside the target band, independent of scoring’s 150 ms settling |
+| Prompt state | UP NEXT with distance during approach; NOW at section start. Section boundaries and each changed resistance reading bypass the one-second text timer. STAY IN THIS LANE appears immediately inside the target band, independent of scoring’s 100 ms settling |
 
 Cadence bands are Lane Smash tuning choices informed by [video research](../research/lanebreak/09-cadence-and-section-flow.md), not a claimed universal Peloton table. The five adult resistance ranges were not changed by either the cadence update or Kid addition. Kid is a custom Lane Smash option, not a published Lanebreak difficulty. Kid uses the same lane-index schedule and lower physical resistance. Current work targets use lanes 3–6; the lane-1/2 work band remains defined for consistency.
 
@@ -115,7 +116,7 @@ Source: [LaneSmashBarrage.gd](../../games/games/neon_vector/LaneSmashBarrage.gd)
 | Pace recommendation | Baseline +40 rpm for low baselines (bounded 70–120), otherwise −40 (bounded 45–100); the existing ordinal rule alternates near 80–85 rpm |
 | Wrong-lane drop | At firing or entry into an unresolved blast footprint: strike within 450 ms, or earlier if the original impact is sooner; cannot be cancelled by steering afterward |
 | Full-width footprint | Blast half-length 20 rules-metres plus rider margin 1.5 rules-metres |
-| Successful pass | After launch, nonrapid shot, rider distance strictly greater than `targetMeters + 21.5`; +1,800 immediately, once |
+| Successful pass | After launch, nonrapid shot, rider distance strictly greater than `targetMeters + 21.5`; +3,600 immediately, once (saved course ≤13: +1,800) |
 | Holding behind | Safe at impact: zero points and full avoidance star credit |
 | Hit | Up to −1,800 points, zero floor; no avoidance star credit |
 | Reward versus impact | Popup/pass cue at resolution; projectile/explosion at impact. Separate state prevents early explosions or duplicate rewards/cues. |
@@ -151,7 +152,7 @@ Source: [PointRollup.gd](../../games/framework/ui/PointRollup.gd), [Hud.gd](../.
 | Power Burst | Integrate power × (clamped rpm / 90)² over valid time, then award 18 points per 5 weighted joules; no score ceiling. At constant W over a complete spatial burst, points are proportional to rpm |
 | Burst precision / cap | Per 10-ms tick: round(10 × 1,000 × (rpm / 90)²) weighted milliseconds; rpm capped at 140; energy accumulated in integer microjoules |
 | Burst reference / stars | 90 rpm reproduces prior energy scoring. Available and earned star credit use the same speed weighting and 150 W reference; surplus output raises points only. Raw actual joules remain stored separately |
-| Representative 20-minute calibration | Mean 156,973.6; range 140,149–173,334 across 25 Challenging tracks with the documented simulated rider; no fixed score normalization |
+| Representative 20-minute calibration | Revision 26 mean 163,872.4; range 147,649–178,043 across 25 Challenging tracks with the documented simulated rider; no fixed score normalization |
 | Stars on completed rides | 25% / 60% / 90% base target completion → 1 / 2 / 3 stars; ended/interrupted attempts get zero |
 | Counter animation | Analytic critically damped follower; target retaken every render frame |
 | Gain / loss rates | 12/s / 18/s |
@@ -203,4 +204,4 @@ Visual verification: native riding view and rear three-quarter close-up rendered
 | Recorded stops | Full recordings retain their stationary tail and zero measured cadence; no fade triggered by zero speed |
 | Coverage and score | Incomplete replay leaves the saved best score and score-to-beat intact; preview says Ghost recording is incomplete |
 
-The playback hardening is source-only until a subsequent build is installed; build 33 remains on the Peloton.
+The playback hardening is included in signed build 34; see the [revision-26 installation record](../specs/lane-smash-v26.md#device-installation-and-measured-delivery).

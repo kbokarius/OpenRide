@@ -1,6 +1,6 @@
 # Lane Smash — living technical reference
 
-Current source: revision 25 plus [ghost playback hardening](../specs/lane-smash-ghost-hardening.md), showing previous-best targets, retaining compatible ghosts across updates, and handling incomplete recordings without a parked motorcycle. Course 13 / generator 10 / scoring 12 are unchanged. Updated November 20, 2026. **Signed build 33 / revision 25 is installed on the Peloton; the hardening follow-up has not been installed.**
+Current source: revision 26, with stronger bomb-pass rewards, committed section previews, exact cooldown handoffs, 100 ms fallback polling/settling and genuinely tabular live numerals. Course 14 / generator 11 / scoring 13 preserves older snapshots. Updated November 22, 2026. Signed build 34 is prepared; installation verification is pending.
 
 Latest signed APK and verified Peloton installation: code **33** (`1.2.0-lane-smash.25`), installed in place over Wi-Fi on November 20, 2026. See [Parameters](PARAMETERS.md#units-and-release-state) and the [revision-25 build and installation record](../specs/lane-smash-v25.md#build-and-installation).
 
@@ -15,6 +15,7 @@ This directory describes the current game. Versioned files under `docs/specs/` p
 | [Player and installation guide](../LANE_SMASH.md) | Visible controls and installation |
 | [Ghost finish assessment](GHOST_FINISH_ASSESSMENT.md) | Recorded late-ride stop, complete trace verification, and separate replay endpoint hardening opportunities |
 | [Ghost playback hardening](../specs/lane-smash-ghost-hardening.md) | Coverage checks, half-second fades, honest endpoint messages and regression coverage |
+| [Revision 26](../specs/lane-smash-v26.md) | Bomb rewards, section continuity, actual sensor diagnostics, tabular digits, tests and signed build 34 |
 | [Revision 25](../specs/lane-smash-v25.md) | Pre-ride score target, cross-version personal benchmarks, ghost visibility and validation; signed build 33 and verified Wi-Fi installation |
 | [Revision 24](../specs/lane-smash-v24.md) | Between-section mines, lane-change allowance, compatibility and validation; signed build 32 and verified Wi-Fi installation |
 | [Revision 23](../specs/lane-smash-v23.md) | Resistance latency audit, faster reporting request, live steering feedback and brighter edge warning; signed build 31 and verified Wi-Fi installation |

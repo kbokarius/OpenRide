@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -70,7 +71,7 @@ class AffernetBikeDataSourceTest {
     fun `starts both paths so the board decides, not a device allowlist`() = runTest {
         val v1 = FakeSource()
         val bike = FakeSource()
-        AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike).start()
+        AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike, pollDispatcher = StandardTestDispatcher(testScheduler)).start()
 
         assertTrue("V1 path was never bound", v1.started)
         assertTrue("IBikeInterface path was never bound", bike.started)
@@ -80,7 +81,7 @@ class AffernetBikeDataSourceTest {
     fun `first pushed frame wins and the losing path is released`() = runTest {
         val v1 = FakeSource()
         val bike = FakeSource()
-        val source = AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike)
+        val source = AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike, pollDispatcher = StandardTestDispatcher(testScheduler))
         source.start()
 
         v1.push(gen2Frame)
@@ -97,7 +98,7 @@ class AffernetBikeDataSourceTest {
     fun `IBikeInterface wins when it is the path that pushes`() = runTest {
         val v1 = FakeSource()
         val bike = FakeSource()
-        val source = AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike)
+        val source = AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike, pollDispatcher = StandardTestDispatcher(testScheduler))
         source.start()
 
         bike.push(bikePlusFrame)
@@ -113,7 +114,7 @@ class AffernetBikeDataSourceTest {
         // The Bike+ case: both binds succeed, neither ever pushes.
         val v1 = FakeSource()
         val bike = FakeSource(pollResult = bikePlusFrame)
-        val source = AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike)
+        val source = AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike, pollDispatcher = StandardTestDispatcher(testScheduler))
         source.start()
 
         // Before the grace period elapses, nothing is polled and nothing is claimed live.
@@ -134,7 +135,7 @@ class AffernetBikeDataSourceTest {
     fun `a pushing board is never polled`() = runTest {
         val v1 = FakeSource()
         val bike = FakeSource(pollResult = bikePlusFrame)
-        val source = AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike)
+        val source = AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike, pollDispatcher = StandardTestDispatcher(testScheduler))
         source.start()
 
         v1.push(gen2Frame)
@@ -150,7 +151,7 @@ class AffernetBikeDataSourceTest {
         // present but dead. Must never report Connected or dress zeros up as a live reading.
         val v1 = FakeSource()
         val bike = FakeSource(pollResult = null)
-        val source = AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike)
+        val source = AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike, pollDispatcher = StandardTestDispatcher(testScheduler))
         source.start()
 
         advanceTimeBy(30_000)
@@ -166,7 +167,7 @@ class AffernetBikeDataSourceTest {
         // answering, so frames simply stopped. The path's own state never left Connected.
         val v1 = FakeSource()
         val bike = FakeSource()
-        val source = AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike)
+        val source = AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike, pollDispatcher = StandardTestDispatcher(testScheduler))
         source.start()
         repeat(20) {
             v1.push(gen2Frame)
@@ -189,7 +190,7 @@ class AffernetBikeDataSourceTest {
     fun `stop releases both paths`() = runTest {
         val v1 = FakeSource()
         val bike = FakeSource()
-        val source = AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike)
+        val source = AffernetBikeDataSource(scope = backgroundScope, v1 = v1, bikeInterface = bike, pollDispatcher = StandardTestDispatcher(testScheduler))
         source.start()
         source.stop()
 
@@ -198,4 +199,18 @@ class AffernetBikeDataSourceTest {
         assertNull(source.activePath)
         assertEquals(ConnectionState.Unavailable, source.connectionState.value)
     }
+    @Test fun `fallback supplies ten readings per second instead of one`() = runTest {
+        val v1 = FakeSource()
+        val bike = FakeSource(pollResult = bikePlusFrame)
+        val source = AffernetBikeDataSource(backgroundScope, v1, bike, StandardTestDispatcher(testScheduler))
+        source.start()
+        advanceTimeBy(6_100)
+        val before = bike.pollCount
+        advanceTimeBy(1_000)
+        assertEquals(10, bike.pollCount - before)
+        source.stop()
+        advanceTimeBy(1_000)
+        assertEquals(before + 10, bike.pollCount)
+    }
+
 }

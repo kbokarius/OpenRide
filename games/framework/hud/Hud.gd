@@ -303,7 +303,10 @@ func set_skin(skin: Dictionary) -> void:
 			for state in ["normal", "hover", "disabled"]:
 				_skin_set(b, "stylebox", state, style)
 			_skin_set(b, "stylebox", "pressed", skin.get("button_pressed", style))
-	if _roll_score:
+	if skin.has("number_font"):
+		for value: Label in metrics.values + [timer._value, score._value]:
+			_skin_set(value, "font", "font", skin.number_font)
+	elif _roll_score:
 		var tabular := FontVariation.new()
 		tabular.base_font = score._value.get_theme_font("font")
 		tabular.opentype_features = {"tnum": 1}

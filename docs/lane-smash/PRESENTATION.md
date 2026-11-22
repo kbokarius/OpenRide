@@ -179,7 +179,7 @@ Revision 16 adds a lane-checked drop taking at most 450 ms for wrong-lane entrie
 
 ### Immediate bomb-pass feedback (revision 19)
 
-Passing the full blast footprint triggers the +1,800 popup and pass cue immediately. The flying bomb remains visible until actual impact, then explodes once with its distant impact cue. View state independently tracks reward feedback and physical impact so neither can be duplicated or appear early. The final impact fades before ordinary play resumes; the former idle eight seconds are removed.
+Passing the full blast footprint triggers the +3,600 popup (saved course ≤13: +1,800) and pass cue immediately. The flying bomb remains visible until actual impact, then explodes once with its distant impact cue. View state independently tracks reward feedback and physical impact so neither can be duplicated or appear early. The final impact fades before ordinary play resumes; the former idle eight seconds are removed.
 
 ### Resistance feedback (revision 23 / build 31)
 
@@ -189,3 +189,8 @@ The resistance number follows each delivered change immediately using the existi
 ### Mines between sections (revision 24 / build 32)
 
 Gap mines use the same spiked red road objects, warning rings, impact explosion, negative popup and pleasant impact sound as section mines. The target-lane highlight remains the guide. During a lane change, a visible open corridor connects the old lane to the target; rows farther ahead narrow it to the target after the adjustment allowance. These are fixed positions on the track, so they approach with road speed rather than spawning beside the motorcycle. No extra rendering pool or HUD control is needed.
+
+
+## Revision 26: numeric stability and committed previews
+
+Live digits use the renamed OFL `LaneSmashNumbers` derivative with equal 533-unit numeral advances. Rajdhani’s unsupported `tnum` flag was insufficient. The shared HUD skin supplies a numeric face for metrics/time/score; gauges and custom-drawn numbers use the same face. Regular text and control styling remain consistent. Marker/floor previews show only committed sections; incoming fire cannot briefly reveal a section that will be reflowed at its exit. See [revision 26](../specs/lane-smash-v26.md).
