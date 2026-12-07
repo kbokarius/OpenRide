@@ -208,6 +208,8 @@ static func validate(course: Dictionary) -> Array[String]:
 				if phase.get("role", "work") != "work" and int(event.startMs) < int(phase.endMs) and int(event.endMs) > int(phase.startMs):
 					errors.append("Charge outside a work phase")
 		previous = event
+	if int(course.courseVersion) >= 15 and errors.is_empty():
+		errors.append_array(LaneSmashCatalog.validate_workout(course.events))
 	return errors
 
 

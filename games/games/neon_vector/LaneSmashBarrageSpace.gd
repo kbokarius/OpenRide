@@ -73,7 +73,7 @@ func update_view(rules: NeonRules, _delta: float) -> void:
 		_shot_id = str(shot.shotId)
 		_target = space.pose(float(shot.get("originalTargetMeters", shot.targetMeters)), 0, 0.12).origin
 		_up = space.road_basis(float(shot.targetMeters)).y
-		_zone.mesh = _landing_mesh(float(shot.targetMeters))
+		_zone.mesh = _landing_mesh(float(shot.targetMeters), -1, float(shot.get("halfLength", LaneSmashBarrage.HALF_LENGTH)))
 		_frozen = false
 		_rapid_started = false
 		_impact_done = false
@@ -107,7 +107,7 @@ func update_view(rules: NeonRules, _delta: float) -> void:
 		_target = space.pose(float(shot.targetMeters), lateral, 0.12).origin
 		_up = space.road_basis(float(shot.targetMeters)).y
 		_control = _source.lerp(_target, 0.5) + _up * 4.0
-		_zone.mesh = _landing_mesh(float(shot.targetMeters), int(shot.rapidLaneIndex))
+		_zone.mesh = _landing_mesh(float(shot.targetMeters), int(shot.rapidLaneIndex), float(shot.get("halfLength", LaneSmashBarrage.HALF_LENGTH)))
 		_rapid_started = true
 	var flight := flight_progress(float(now - int(shot.fireMs)) / (LaneSmashBarrage.WARNING_MS - LaneSmashBarrage.CHARGE_MS))
 	if _rapid_started: flight = clampf(float(now - int(shot.rapidMs)) / maxi(1, int(shot.impactMs) - int(shot.rapidMs)), 0, 1)
@@ -234,14 +234,14 @@ func _projectile_transform(point: Vector3, radius: float) -> Transform3D:
 	var ratio := minf(1.0, PROJECTILE_DEPTH / depth) if depth > 0.0 else 1.0
 	return Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * radius * ratio), cam.origin + (point - cam.origin) * ratio)
 
-func _landing_mesh(center: float, lane := -1) -> ArrayMesh:
+func _landing_mesh(center: float, lane := -1, half_length := LaneSmashBarrage.HALF_LENGTH) -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var steps := 32
 	for i in steps:
 		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 			var v := (i + corner.y) / steps
-			var at := center - LaneSmashBarrage.HALF_LENGTH + v * LaneSmashBarrage.HALF_LENGTH * 2
+			var at := center - half_length + v * half_length * 2
 			surface.set_uv(Vector2(corner.x, v))
 			surface.set_normal(space.road_basis(at).y)
 			var lateral := (lane - 2.5) * NeonSpace.LANE_WIDTH if lane >= 0 else 0.0

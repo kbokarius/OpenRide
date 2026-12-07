@@ -158,6 +158,11 @@ func refresh() -> void:
 	# tell a rider already inside the target band to turn the knob out of it again.
 	var direction := "INCREASE RESISTANCE" if res < band.x else ("LOWER RESISTANCE" if res > band.y else "STAY IN THIS LANE")
 	heading.text = "%s · %s" % [prefix, {"cruise": "COLLECT", "hold": "PEDAL SPEED", "burst": "POWER BURST"}.get(event.type, str(event.type).to_upper())]
+	if event.get("role", "") == "recovery":
+		heading.text = "%s · RECOVERY" % prefix
+		target.text = "EASY PEDALLING" if active and direction == "STAY IN THIS LANE" else direction
+		detail.text = "Comfortable pace · collect points"
+		return
 	if active and event.type == "hold":
 		target.text = "%d–%d rpm · %s" % [event.cadenceMin, event.cadenceMax, "PEDAL FASTER" if rpm < event.cadenceMin else ("PEDAL SLOWER" if rpm > event.cadenceMax else "KEEP THIS SPEED")]
 	elif active and event.type == "burst":
@@ -236,8 +241,8 @@ func _refresh_barrage() -> void:
 	detail.visible = true
 	var lane := rules.barrage.target_lane()
 	var preparing := rules.elapsed_ms < int(rules.barrage.section.startMs)
-	if shot.is_empty() or preparing:
-		target.text = "MOVE TO THE HIGHLIGHTED LANE" if rules.selected_lane != lane else "GET READY TO CHANGE PACE"
+	if shot.is_empty() or (preparing and rules.scoring_version < 14):
+		target.text = "MOVE TO THE HIGHLIGHTED LANE" if rules.selected_lane != lane else ("GET READY TO OUTRUN THE BOMB" if rules.scoring_version >= 14 else "GET READY TO CHANGE PACE")
 		var left := ceili((int(rules.barrage.section.startMs) - rules.elapsed_ms) / 1000.0)
 		detail.text = "Lane %d · bomb zone in %d s" % [lane + 1, maxi(0, left)] if rules.scoring_version >= 9 else "Use lane 1 for the attack"
 		return
@@ -250,7 +255,8 @@ func _refresh_barrage() -> void:
 		detail.text = "Next shot shortly" if rules.barrage._next_shot < 2 else "Returning to the track"
 		return
 	var left := ceili((int(shot.impactMs) - rules.elapsed_ms) / 1000.0)
-	var safe := absf(rules.barrage.projected_offset(rules)) > LaneSmashBarrage.HALF_LENGTH + LaneSmashBarrage.RIDER_RADIUS + 2.0
+	var projection := rules.barrage.projected_offset(rules)
+	var safe := (projection if rules.scoring_version >= 14 else absf(projection)) > LaneSmashBarrage.clearance_margin(shot) + 2.0
 	var prompt := "KEEP THIS PACE" if safe else ("PEDAL FASTER" if shot.direction == "faster" else "PEDAL SLOWER")
 	target.text = prompt if safe else "%s · %d rpm" % [prompt, shot.targetRpm]
 	detail.text = "%d s · %s" % [maxi(0, left), "Hold your pace to evade" if safe else ("Pass the red zone" if shot.direction == "faster" else "Stay behind the red zone")]

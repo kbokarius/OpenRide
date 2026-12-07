@@ -244,7 +244,9 @@ class NeonRecordsTest {
         // Scoring 12 guards between-section gaps while keeping older snapshots readable.
         assertEquals(140L, NeonRecords.decode(versioned(12), rider, 0).scoreUnits)
         assertEquals(140L, NeonRecords.decode(versioned(13), rider, 0).scoreUnits)
-        try { NeonRecords.decode(versioned(14), rider, 0) } catch (_: IllegalArgumentException) { rejected = true }
+        // Scoring 14 fixes bomb distances and protects work/recovery cycles.
+        assertEquals(140L, NeonRecords.decode(versioned(14), rider, 0).scoreUnits)
+        try { NeonRecords.decode(versioned(15), rider, 0) } catch (_: IllegalArgumentException) { rejected = true }
         assertTrue(rejected)
     }
 

@@ -108,3 +108,12 @@ After Incoming Fire, `NeonRules._restart_after_barrage` rebuilds the future sche
 ## Revision 26: committed sections and delivery diagnostics
 
 `NeonRules.render_event_limit()` bounds both floor-zone and marker previews to the current committed event (plus its preceding completion), and suppresses ordinary geometry during incoming fire. Cooldown retains a pending event and its state rather than replacing its type. New pass bonuses are separate from unchanged avoidance star credit. `BikeSampleBuffer.statistics()` measures actual delivery timestamps without refreshing sensor state; the source logs summaries every ten seconds. Fallback Binder polls run on IO at 100 ms. No Room schema or bridge payload changes. See [validation and device measurements](../specs/lane-smash-v26.md).
+
+
+## Revision 27: fixed attacks and recovery ownership
+
+Course 15 / generator 12 maps to scoring 14. `LaneSmashCatalog` authors explicit `role` and `cycleIndex` metadata, complete 2/2/3-section work groups and one lower Collect recovery each. A maximum of 64 seeded candidate lane orders balances resistance exposure during generation, outside render/tick paths. `NeonCourse.validate` independently validates that contract.
+
+`LaneSmashBarrage` owns the fixed per-lane clearance distance, lock timestamp, 11-second deadline and per-shot blast depth. New shots never collect/use the rolling cadence buffer; old snapshots retain it. At a complete warm-up/recovery boundary, `resumeEventIndex` identifies the preserved recovery after the replaced work group. `NeonRules` freezes the ordinary cursor during fire, then skips only the replaced work group and rebases the intact recovery/tail/hazards. Stored snapshots remain immutable. Late attacks are cancelled together, even when their postponed timestamps lie beyond the ride.
+
+Gauge, blast geometry and collision share per-shot clearance dimensions. Records accept scoring 1–14; Room stays at schema 9 and bridge payload shape is unchanged. See [revision-27 tests and research](../specs/lane-smash-v27.md).

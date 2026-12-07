@@ -23,6 +23,7 @@ var section: Dictionary = {}
 var _cadence: Array[float] = []
 var _cadence_sum := 0.0
 var _next_shot := 0
+var resume_event_index := -1
 
 static func generate(duration: int, seed_value: int, lane_checked := false) -> Array:
 	var result: Array = []
@@ -75,6 +76,7 @@ func configure(course: Dictionary) -> void:
 	_cadence.clear()
 	_cadence_sum = 0
 	_next_shot = 0
+	resume_event_index = -1
 
 static func target_cadence(baseline: float, ordinal: int) -> int:
 	if baseline < 80 or (baseline <= 85 and ordinal % 2 == 0): return clampi(roundi(baseline + 40), 70, 120)
@@ -85,15 +87,18 @@ func update(rules: RefCounted) -> void:
 	if schedule.is_empty(): return
 	var now: int = rules.elapsed_ms + NeonRules.TICK
 	var rpm := clampf(float(rules.latest.cadence), 0, NeonRules.MAX_CADENCE)
-	_cadence.append(rpm)
-	_cadence_sum += rpm
-	if _cadence.size() > 200: _cadence_sum -= _cadence.pop_front()
+	if rules.scoring_version < 14:
+		_cadence.append(rpm)
+		_cadence_sum += rpm
+		if _cadence.size() > 200: _cadence_sum -= _cadence.pop_front()
 	if rules.scoring_version >= 10 and active and _next_shot == 2:
 		var last := current_shot()
 		if not last.is_empty() and bool(last.resolved) and now >= int(last.impactMs) + 1200:
 			# Return when the final explosion fades, rather than eight empty seconds later.
 			schedule[cursor].endMs = now
-	if rules.scoring_version >= 10 and not active and cursor < schedule.size():
+	if rules.scoring_version >= 14 and not active and cursor < schedule.size():
+		_wait_for_recovery(rules, now)
+	elif rules.scoring_version >= 10 and not active and cursor < schedule.size():
 		var row: Dictionary = schedule[cursor]
 		var event: Dictionary = rules.current_event()
 		var position: int = rules.road_time_ms()
@@ -120,6 +125,7 @@ func update(rules: RefCounted) -> void:
 	active = cursor < schedule.size() and now >= int(schedule[cursor].get("prepareMs", schedule[cursor].startMs))
 	if active and section.get("barrageId", "") != schedule[cursor].barrageId:
 		section = schedule[cursor].duplicate(true)
+		resume_event_index = int(section.get("resumeEventIndex", -1))
 		if section.has("laneIndex"):
 			# Clamp the first attack after a slow warm-up to a reachable work lane.
 			section.laneIndex = clampi(int(section.laneIndex), maxi(2, rules.last_target_lane - 3), mini(5, rules.last_target_lane + 3))
@@ -128,15 +134,25 @@ func update(rules: RefCounted) -> void:
 	if not active: return
 	var offsets: Array = GATED_LOCK_OFFSETS if section.has("laneIndex") else LOCK_OFFSETS
 	while _next_shot < offsets.size() and now >= int(section.startMs) + int(offsets[_next_shot]):
-		var baseline := _cadence_sum / _cadence.size()
+		var baseline := _cadence_sum / maxi(1, _cadence.size())
 		var target := target_cadence(baseline, cursor + _next_shot)
 		var lock_ms := int(section.startMs) + int(offsets[_next_shot])
 		var distance: float = rules.road_distance()
-		shots.append({"shotId": "%s-%d" % [section.barrageId, _next_shot], "sectionId": section.barrageId,
+		var shot := {"shotId": "%s-%d" % [section.barrageId, _next_shot], "sectionId": section.barrageId,
 			"lockMs": lock_ms, "fireMs": lock_ms + CHARGE_MS, "impactMs": lock_ms + WARNING_MS,
 			"baselineRpm": baseline, "targetRpm": target, "direction": "faster" if target > baseline else "slower",
 			"targetMeters": distance + baseline / NeonRules.MAX_CADENCE * NeonRules.MAX_SPEED_MPS * WARNING_MS / 1000.0,
-			"fireRiderMeters": -1.0, "slot": int(section.slots[_next_shot]), "resolved": false, "hit": false, "points": 0, "impactRiderMeters": 0.0})
+			"fireRiderMeters": -1.0, "slot": int(section.slots[_next_shot]), "resolved": false, "hit": false, "points": 0, "impactRiderMeters": 0.0}
+		if rules.scoring_version >= 14:
+			var pace := pass_cadence(target_lane(), rules.tier)
+			var required := pace / NeonRules.MAX_CADENCE * NeonRules.MAX_SPEED_MPS * WARNING_MS / 1000.0
+			shot.erase("baselineRpm")
+			shot.merge({"paceMode": "fixed_distance", "lockRiderMeters": distance,
+				"requiredDistanceMeters": required, "requiredAverageRpm": pace,
+				"halfLength": HALF_LENGTH * (0.5 if rules.tier == "kid" else 1.0),
+				"targetRpm": ceili(pace + (5 if rules.tier == "kid" else 10)), "direction": "faster"}, true)
+			shot.targetMeters = distance + required - clearance_margin(shot)
+		shots.append(shot)
 		_next_shot += 1
 	# At most two pending shots. Completed records never re-enter collision checks.
 	for i in range(maxi(0, shots.size() - 2), shots.size()):
@@ -148,7 +164,7 @@ func update(rules: RefCounted) -> void:
 		if bool(shot.resolved): continue
 		if rules.scoring_version >= 9 and section.has("laneIndex") and now >= int(shot.fireMs) and now < int(shot.impactMs) and not shot.get("rapid", false):
 			var entering := now == int(shot.fireMs)
-			var in_zone := absf(rules.road_distance() - float(shot.targetMeters)) <= HALF_LENGTH + RIDER_RADIUS
+			var in_zone := absf(rules.road_distance() - float(shot.targetMeters)) <= clearance_margin(shot)
 			if (entering or in_zone) and rules.selected_lane != target_lane():
 				shot.rapid = true
 				shot.rapidMs = now
@@ -160,14 +176,14 @@ func update(rules: RefCounted) -> void:
 				var remaining := mini(RAPID_DROP_MS, int(shot.impactMs) - now)
 				shot.targetMeters = rules.road_distance() + rules.speed_kph / 3.6 * remaining / 1000.0
 				shot.impactMs = now + remaining
-		var cleared: bool = rules.scoring_version >= 10 and now >= int(shot.fireMs) and not shot.get("rapid", false) and rules.road_distance() > float(shot.targetMeters) + HALF_LENGTH + RIDER_RADIUS
+		var cleared: bool = rules.scoring_version >= 10 and now >= int(shot.fireMs) and not shot.get("rapid", false) and rules.road_distance() > float(shot.targetMeters) + clearance_margin(shot)
 		if now < int(shot.impactMs) and not cleared: continue
 		shot.resolved = true
 		if rules.scoring_version >= 10:
 			shot.resolvedMs = now
 			shot.resolvedRiderMeters = rules.road_distance()
 		else: shot.impactRiderMeters = rules.road_distance()
-		shot.hit = not cleared and (bool(shot.get("rapid", false)) or absf(rules.road_distance() - float(shot.targetMeters)) <= HALF_LENGTH + RIDER_RADIUS)
+		shot.hit = not cleared and (bool(shot.get("rapid", false)) or absf(rules.road_distance() - float(shot.targetMeters)) <= clearance_margin(shot))
 		var points: int = POINTS * rules.score_scale
 		rules.max_base_units += points * NeonRules.UNIT
 		var pass_points: int = PASS_POINTS * rules.score_scale if rules.scoring_version >= 13 else points
@@ -183,6 +199,59 @@ func update(rules: RefCounted) -> void:
 			rules.score_units += int(shot.points) * NeonRules.UNIT
 			# Stars measure successful avoidance; the points reward only passing in v6.
 			rules.base_units += points * NeonRules.UNIT
+
+
+## Fixed lane-specific clearance pace: higher-resistance lanes require less cadence.
+## Kid halves the distance requirement and blast depth, not the available reaction time.
+static func pass_cadence(lane: int, tier: String) -> float:
+	return (90.0 if lane < 4 else 75.0) * (0.5 if tier == "kid" else 1.0)
+
+
+static func clearance_margin(shot: Dictionary) -> float:
+	return float(shot.get("halfLength", HALF_LENGTH)) + RIDER_RADIUS
+
+
+## Current courses replace an unannounced work group only after a full recovery (or
+## completed warm-up). Its original recovery remains the next playable event.
+func _wait_for_recovery(rules: RefCounted, now: int) -> void:
+	var row: Dictionary = schedule[cursor]
+	# Postponed future rows may now lie entirely beyond the ride. Cancel them even
+	# before their preparation timestamp so they cannot linger as pending attacks.
+	if rules.cooldown or int(row.endMs) > int(rules.course.durationMs) - 60000:
+		for index in range(cursor, schedule.size()): schedule[index].cancelled = true
+		cursor = schedule.size()
+		return
+	if row.get("handoff", false):
+		completing_section = now < int(row.prepareMs)
+		return
+	if now < int(row.prepareMs) - 700: return
+	var event: Dictionary = rules.current_event()
+	var next_index: int = rules._event_cursor + 1
+	var resume := -1
+	if not event.is_empty() and event.get("role", "") in ["warmup", "recovery"] and rules.road_time_ms() >= int(event.endMs) and next_index < rules.events.size():
+		var next: Dictionary = rules.events[next_index]
+		if next.get("role", "") == "work":
+			for index in range(next_index, rules.events.size()):
+				var candidate: Dictionary = rules.events[index]
+				if candidate.get("role", "") == "recovery" and candidate.get("cycleIndex", -1) == next.get("cycleIndex", -2):
+					resume = index
+					break
+	if resume >= 0 and not rules.cooldown:
+		row.waitingForSection = false
+		row.handoff = true
+		row.resumeEventIndex = resume
+		row.laneIndex = int(rules.events[next_index].laneIndex)
+		completing_section = now < int(row.prepareMs)
+	else:
+		row.waitingForSection = true
+		# Postpone later attacks too; a slow ride must never get catch-up attacks.
+		for index in range(cursor, schedule.size()):
+			for key in ["prepareMs", "startMs", "endMs"]: schedule[index][key] = int(schedule[index][key]) + NeonRules.TICK
+	if int(row.endMs) > int(rules.course.durationMs) - 60000 or rules.cooldown:
+		for index in range(cursor, schedule.size()): schedule[index].cancelled = true
+		row.handoff = false
+		completing_section = false
+		cursor = schedule.size()
 
 func current_shot() -> Dictionary:
 	if not active or shots.is_empty(): return {}

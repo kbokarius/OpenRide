@@ -1,7 +1,7 @@
 class_name LaneSmashCatalog
 extends RefCounted
-## Generator v11 retains full section lengths and uses committed-section presentation.
-## Course v14 selects scoring 13, preserving every older ride snapshot and comparison key.
+## Generator v12: seeded 2–3-section work cycles followed by a full easy recovery.
+## Course v15 selects fixed-distance bombs and preserves older snapshots (scoring 14).
 const LENGTHS := [10, 15, 20, 30]
 const NAMES := ["Nightfall", "Vector Run", "Cold Circuit", "Apex Protocol", "Iron Horizon", "Deep Current", "Solar Array", "Black Meridian", "Velocity", "Carbon Ridge", "Arc Reactor", "Zero Gravity", "Afterburn", "Steel Pulse", "Blue Shift", "Outer Ring", "Ion Storm", "Altitude", "Dark Matter", "Redline", "Titan", "Slipstream", "Overdrive", "Summit Relay", "Event Horizon"]
 const PATTERNS := ["Rolling", "Cadence", "Power", "Climbing", "Mixed"]
@@ -19,6 +19,11 @@ const GAP_MAX_MS := 9000
 const LANE_GAP_MIN_MS := 6000
 const BLOCK_MS := 31000
 const WARMUP_ROAD_MS := 29000
+const RECOVERY_MS := 15000
+## Each wave visits all work lanes, avoiding 3↔6 so a genuinely lower recovery lane
+## can connect both work blocks without ever requesting a jump over three lanes.
+const WORK_ORDERS := [[2, 3, 5, 4], [2, 4, 5, 3], [3, 2, 4, 5], [3, 5, 4, 2],
+	[4, 2, 3, 5], [4, 5, 3, 2], [5, 3, 2, 4], [5, 4, 2, 3]]
 
 static func tracks(minutes: int) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
@@ -46,55 +51,43 @@ static func load_track(id: String) -> Dictionary:
 	return {}
 
 static func generate(minutes: int, seed_value: int, index: int, id: String, random_track := false) -> Dictionary:
-	var state := seed_value
 	var events: Array = []
 	var phases: Array = []
-	var previous_lane := 0
 	var duration := minutes * 60000
-	var work_lanes: Array = [2, 3, 4, 5]
-	var begin := 0
-	var block := 0
-	while begin < duration:
-		state = (state * 48271) % 2147483647
-		if block >= 2 and (block - 2) % 4 == 0:
-			work_lanes = [2, 3, 4, 5]
-			for i in range(3, 0, -1):
-				state = (state * 48271) % 2147483647
-				var j := int(state % (i + 1))
-				var value: int = work_lanes[i]
-				work_lanes[i] = work_lanes[j]
-				work_lanes[j] = value
-			while work_lanes[0] == previous_lane or absi(int(work_lanes[0]) - previous_lane) > 3:
-				work_lanes.append(work_lanes.pop_front())
-		var lane := block if block < 2 else int(work_lanes[(block - 2) % 4])
-		var warm := block < 2
-		# Equal work-block budgets across every lane ordering, with the full allowance
-		# for a three-lane adjustment and only two seconds between same-lane sections.
-		var opening := 3000 if block == 0 else (6000 if warm else 9000)
-		var burst_block := not warm and block % 2 == 0
-		# A deterministic 5/6/7-second burst rotation, without a long gap replacing it.
-		var burst_length := 5000 + ((block / 2) % 3) * 1000
-		var kinds: Array = (["cruise"] if block == 0 else ["hold"]) if warm else (["hold", "burst"] if burst_block else (["cruise", "hold"] if state % 2 == 0 else ["hold", "cruise"]))
-		var length_total := 10000 if warm else HOLD_MS + (burst_length if burst_block else COLLECT_MS)
-		var block_length := opening + length_total + (0 if warm else 2000)
-		if not warm and begin + block_length > duration: kinds = ["hold", "burst" if burst_block else "cruise"]
-		var end := mini(duration, begin + block_length)
-		phases.append({"name": "Warm up" if warm else ("Ease back" if lane == 2 else "Work"), "role": "warmup" if warm else "work", "startMs": begin, "endMs": end})
+	_add_section(events, "b000-0", "cruise", 3000, 10000, 0, "warmup", -1)
+	_add_section(events, "b001-0", "hold", 19000, 10000, 1, "warmup", -1)
+	phases.append({"name": "Warm up", "role": "warmup", "startMs": 0, "endMs": WARMUP_ROAD_MS})
+	var work_lanes := _balanced_work_order(seed_value, duration)
+	var begin := WARMUP_ROAD_MS
+	var order_state := seed_value
+	for cycle in range(work_lanes.size() - 1):
+		var lane: int = work_lanes[cycle]
+		var next_lane: int = work_lanes[cycle + 1]
+		var recovery_lane := maxi(1, maxi(lane - 3, next_lane - 3))
+		var burst_length := _burst_length(cycle)
+		# Equal cycle budgets across seeds; vary ordering and lane, not workload volume.
+		order_state = (order_state * 48271) % 2147483647
+		var kinds: Array = ["cruise", "hold"] if order_state % 2 == 0 else ["hold", "cruise"]
+		if cycle % 3 == 1: kinds = ["hold", "burst"]
+		elif cycle % 3 == 2: kinds.append("burst")
+		var work_length := 20000 if cycle % 3 == 0 else (10000 + burst_length if cycle % 3 == 1 else 20000 + burst_length)
+		var opening := 9000  # equal budget; at least the required 6/7.5/9 s allowance
+		var work_end := begin + opening + work_length + (kinds.size() - 1) * GAP_MIN_MS
+		var end := work_end + 9000 + RECOVERY_MS
+		if end > duration: break  # keep complete cycles; active-time cooldown fills the tail
+		phases.append({"name": "Work", "role": "work", "startMs": begin, "endMs": work_end})
 		var at := begin + opening
 		for part in kinds.size():
 			var kind: String = kinds[part]
 			var length := burst_length if kind == "burst" else 10000
-			if at + length > end: break  # never author a tiny remainder at the end of the road
-			var event := {"eventId": "b%03d-%d" % [block, part], "type": kind, "startMs": at, "endMs": at + length, "laneIndex": lane}
-			if kind == "hold":
-				event.cadenceMin = EASY_CADENCE if warm else WORK_CADENCE[lane]
-				event.cadenceMax = int(event.cadenceMin) + 20
-			events.append(event)
-			at = int(event.endMs) + 2000
-		previous_lane = lane
+			_add_section(events, "c%03d-%d" % [cycle, part], kind, at, length, lane, "work", cycle)
+			at += length + GAP_MIN_MS
+		phases.append({"name": "Recovery", "role": "recovery", "startMs": work_end, "endMs": end})
+		_add_section(events, "c%03d-recovery" % cycle, "cruise", work_end + 9000, RECOVERY_MS, recovery_lane, "recovery", cycle)
 		begin = end
-		block += 1
-	return {"schemaVersion": 1, "courseVersion": 14, "generatorVersion": 11, "courseId": id,
+	if begin < duration:
+		phases.append({"name": "Cool down", "role": "cooldown", "startMs": begin, "endMs": duration})
+	return {"schemaVersion": 1, "courseVersion": 15, "generatorVersion": 12, "courseId": id,
 		"title": "Random / %06d" % (seed_value % 1000000) if random_track else NAMES[index],
 		"family": "random" if random_track else "catalog", "durationMs": minutes * 60000,
 		"theme": THEMES[(seed_value / 97) % 8] if random_track else THEMES[index % 8],
@@ -105,6 +98,94 @@ static func generate(minutes: int, seed_value: int, index: int, id: String, rand
 		"distanceBased": true, "maxSpeedKph": 60, "maxCadenceRpm": 140, "roadLengthMeters": minutes * 1000 + 300, "seed": seed_value, "description": PATTERNS[index % 5], "phases": phases, "events": events}
 
 
+static func _burst_length(cycle: int) -> int:
+	return 5000 + ((cycle / 3 + cycle) % 3) * 1000
+
+
+## Bound variation in total resistance exposure without flattening seeded lane order.
+## All candidates obey the same transition rules; select within 1% of a common budget.
+static func _balanced_work_order(seed_value: int, duration: int) -> Array[int]:
+	var lengths: Array[int] = []
+	var at := WARMUP_ROAD_MS
+	var cycle := 0
+	while at < duration:
+		var length := 20000 if cycle % 3 == 0 else (10000 + _burst_length(cycle) if cycle % 3 == 1 else 20000 + _burst_length(cycle))
+		var span := 18000 + RECOVERY_MS + length + (4000 if cycle % 3 == 2 else 2000)
+		if at + span > duration: break
+		lengths.append(length)
+		at += span
+		cycle += 1
+	var work_sum := 0
+	for length: int in lengths: work_sum += length
+	var target := work_sum * 3.5 + lengths.size() * RECOVERY_MS * 1.5
+	var best: Array[int] = []
+	var error := INF
+	for attempt in 64:
+		var candidate := _candidate_order((seed_value + attempt * 104729) % 2147483646 + 1, lengths.size() + 1)
+		var budget := 0
+		for i in lengths.size():
+			budget += lengths[i] * candidate[i] + RECOVERY_MS * maxi(1, maxi(candidate[i] - 3, candidate[i + 1] - 3))
+		var difference := absf(budget - target)
+		if difference < error:
+			best = candidate
+			error = difference
+		if error <= target * 0.01: break
+	return best
+
+
+static func _candidate_order(seed_value: int, count: int) -> Array[int]:
+	var result: Array[int] = []
+	var state := seed_value
+	var previous := 1  # final warm-up lane
+	while result.size() < count:
+		var choices: Array = WORK_ORDERS.filter(func(order): return int(order[0]) != previous and absi(int(order[0]) - previous) <= (3 if result.is_empty() else 2))
+		state = (state * 48271) % 2147483647
+		var order: Array = choices[state % choices.size()]
+		for lane: int in order: result.append(lane)
+		previous = result[-1]
+	return result
+
+
+static func _add_section(events: Array, id: String, kind: String, start: int, length: int, lane: int, role: String, cycle: int) -> void:
+	var event := {"eventId": id, "type": kind, "startMs": start, "endMs": start + length, "laneIndex": lane, "role": role, "cycleIndex": cycle}
+	if kind == "hold":
+		event.cadenceMin = EASY_CADENCE if role == "warmup" else WORK_CADENCE[lane]
+		event.cadenceMax = int(event.cadenceMin) + 20
+	events.append(event)
+
+
 static func transition_gap(lanes: int) -> int:
 	# At the speed cap these are actual seconds; every slower rider has longer.
 	return 6000 if lanes <= 1 else (7500 if lanes == 2 else 9000)
+
+
+## Validate the saved authoring contract, independently of runtime attack replacement.
+static func validate_workout(events: Array) -> Array[String]:
+	var errors: Array[String] = []
+	var count := 0
+	var lane := -1
+	var cycle := 0
+	for index in events.size():
+		var event: Dictionary = events[index]
+		var role := str(event.get("role", ""))
+		var length := int(event.endMs) - int(event.startMs)
+		if index < 2:
+			if role != "warmup" or int(event.laneIndex) != index or length < 10000:
+				errors.append("Invalid warm-up section")
+			continue
+		if not NeonCourse._integer(event.get("cycleIndex")) or int(event.get("cycleIndex", -1)) != cycle:
+			errors.append("Invalid workout cycle")
+		if role == "work":
+			count += 1
+			if count == 1: lane = int(event.laneIndex)
+			if int(event.laneIndex) != lane or lane not in range(2, 6) or count > 3 or length < (5000 if event.type == "burst" else 10000):
+				errors.append("Invalid work group")
+		elif role == "recovery":
+			if count not in [2, 3] or int(event.laneIndex) not in [1, 2] or int(event.laneIndex) >= lane or event.type != "cruise" or length < RECOVERY_MS:
+				errors.append("Work needs one full easier recovery")
+			count = 0
+			cycle += 1
+		else:
+			errors.append("Missing workout role")
+	if events.size() < 5 or count != 0: errors.append("Incomplete work/recovery cycle")
+	return errors

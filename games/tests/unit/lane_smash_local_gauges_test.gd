@@ -75,6 +75,7 @@ func test_cadence_starts_with_a_visible_zone_meter_and_firing_gunner_in_every_la
 	space._warming = false
 	for lane in 6:
 		var course := NeonCourse.load_course("ls_10_01")
+		course.courseVersion = 14  # Isolated geometry fixture; no complete workout metadata.
 		course.events = [{"eventId":"hold-%d" % lane, "type":"hold", "startMs":2000, "endMs":12000, "laneIndex":lane, "cadenceMin":55, "cadenceMax":75}]
 		course.hazards = []
 		course.barrages = []

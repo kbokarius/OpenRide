@@ -225,7 +225,7 @@ func test_all_tracks_change_lanes_frequently_with_sustained_holds_and_equal_effo
 				lanes[lane] = true
 				if int(event.endMs) < 120000: first_types[event.type] = true
 				if lane != last_lane:
-					assert_int(int(event.startMs) - lane_since).override_failure_message(id).is_less_equal(34000)
+					assert_int(int(event.startMs) - lane_since).override_failure_message(id).is_less_equal(40000)
 					if last_lane >= 0: assert_int(absi(lane - last_lane)).is_less_equal(3)
 					lane_since = int(event.startMs)
 					last_lane = lane
@@ -317,7 +317,7 @@ func test_visible_road_tip_remains_in_the_tunnel_through_a_complete_route() -> v
 func test_adjacent_targets_are_separated_and_rest_on_the_road() -> void:
 	# New tracks leave empty road between sections; saved rides from earlier generators have
 	# sections that touch. Close the gaps inside each lane block to exercise that layout.
-	var course := NeonCourse.load_course("ls_10_01")
+	var course: Dictionary = preload("res://tests/fixtures/catalog_v11.gd").load_track("ls_10_01")
 	course.courseVersion = 13  # Historical layouts may preview both touching sections.
 	for i in range(1, course.events.size()):
 		var earlier: Dictionary = course.events[i - 1]
@@ -433,7 +433,7 @@ func test_cadence_targets_follow_the_effort_and_bursts_are_spaced() -> void:
 		var bursts := 0
 		for event: Dictionary in course.events:
 			var minute := int(event.startMs) / 60000
-			var recovering := false
+			var recovering: bool = event.get("role", "") == "recovery"
 			var easy := int(event.startMs) < LaneSmashCatalog.WARMUP_ROAD_MS
 			var lane := int(event.laneIndex)
 			if event.type == "hold":
@@ -446,10 +446,10 @@ func test_cadence_targets_follow_the_effort_and_bursts_are_spaced() -> void:
 				assert_int(int(event.startMs) - last_burst_end).is_greater_equal(30000)
 				last_burst_end = int(event.endMs)
 				bursts += 1
-			# The recovery minute really is light: the two lowest lanes only.
-			if recovering: assert_int(lane).override_failure_message("%s %s" % [id, event.eventId]).is_less_equal(1)
+			# A lane-6 work group recovers in lane 3 to retain the three-lane limit.
+			if recovering: assert_int(lane).override_failure_message("%s %s" % [id, event.eventId]).is_between(1, 2)
 		# Regularly recurring bursts, with enough recovery and no rigid equal-length blocks.
-		assert_int(bursts).override_failure_message(id).is_between(int(course.durationMs) / 65000, int(course.durationMs) / 45000)
+		assert_int(bursts).override_failure_message(id).is_between(int(course.durationMs) / 100000, int(course.durationMs) / 75000)
 
 
 

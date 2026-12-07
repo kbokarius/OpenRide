@@ -494,7 +494,7 @@ func _policy(mode: String) -> Callable:
 			var shot := rules.barrage.current_shot()
 			if not shot.is_empty() and not bool(shot.resolved):
 				var blend := clampf((rules.elapsed_ms - int(shot.lockMs) - 1500) / 4000.0, 0.0, 1.0)
-				rpm = float(shot.baselineRpm) if mode == "hit" else lerpf(float(shot.baselineRpm), float(shot.targetRpm), blend)
+				rpm = float(shot.get("baselineRpm", float(shot.get("requiredAverageRpm", 80.0)) * 0.9)) if mode == "hit" else lerpf(float(shot.get("baselineRpm", float(shot.get("requiredAverageRpm", 80.0)) * 0.9)), float(shot.targetRpm), blend)
 				if mode != "hit" and blend >= 1.0: _held_rpm = float(shot.targetRpm)
 		else:
 			_held_rpm = 78.0

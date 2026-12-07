@@ -194,3 +194,10 @@ Gap mines use the same spiked red road objects, warning rings, impact explosion,
 ## Revision 26: numeric stability and committed previews
 
 Live digits use the renamed OFL `LaneSmashNumbers` derivative with equal 533-unit numeral advances. Rajdhani’s unsupported `tnum` flag was insufficient. The shared HUD skin supplies a numeric face for metrics/time/score; gauges and custom-drawn numbers use the same face. Regular text and control styling remain consistent. Marker/floor previews show only committed sections; incoming fire cannot briefly reveal a section that will be reflowed at its exit. See [revision 26](../specs/lane-smash-v26.md).
+
+
+## Revision 27: explicit recovery and fixed bomb feedback
+
+Recovery uses the existing gold Collect targets and target-lane highlight, labeled **UP NEXT / NOW · RECOVERY**, **EASY PEDALLING**, and **Comfortable pace · collect points**. It introduces no extra control or cadence meter.
+
+The bomb meter displays the fixed required average (90 / 75 rpm adult; 45 / 37.5 Kid) from shot lock. The top prompt changes with the same lock, two seconds before fire. Green/KEEP THIS PACE requires a projected pass; safely staying behind still says PEDAL FASTER because it earns no points. The red area and rendered floor footprint use the actual per-shot adult/Kid depth. Existing fade, typography, anchoring and no-repeat-suppression audio remain. Native recovery and bomb captures were reviewed at 1280×720.

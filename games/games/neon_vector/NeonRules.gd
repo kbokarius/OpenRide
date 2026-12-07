@@ -11,7 +11,7 @@ const TIERS := {"kid": 0, "light": 15, "moderate": 20, "hard": 25, "challenging"
 	"beginner": 20, "intermediate": 24, "advanced": 30, "expert": 34}
 const LANE_STEP := 7.0
 const KID_LANE_STEP := LANE_STEP * 0.5
-const SCORING_VERSION := 13
+const SCORING_VERSION := 14
 const LANE_SETTLE_MS := 100
 const CURRENT_SCORE_SCALE := 18
 ## Machine-gun fire over cadence sections (scoring version 7). Attackers strafe the road ahead
@@ -147,7 +147,7 @@ func configure(data: Dictionary, difficulty_id: String, watts: float) -> Array[S
 		hazard_states.append({"hit": false, "resolved": false, "penaltyUnits": 0})
 	base_units = 0
 	score_scale = CURRENT_SCORE_SCALE if int(course.courseVersion) >= 7 else 1
-	# Course version selects the rules: 14 adds committed presentation/pass rewards (13),
+	# Course version selects the rules: 15 adds fixed bombs/recovery (14), 14 adds committed presentation/pass rewards (13),
 	# 13 guards section gaps (12),
 	# 12 honors announced lanes at handoffs (11),
 	# 11 adds immediate passes/full-section flow (10),
@@ -156,7 +156,7 @@ func configure(data: Dictionary, difficulty_id: String, watts: float) -> Array[S
 	# fire (7), 7 the 18x scale (6); older snapshots keep the rules they were ridden under.
 	var version := int(course.courseVersion)
 	if distance_based:
-		scoring_version = SCORING_VERSION if version >= 14 else (12 if version == 13 else (11 if version == 12 else (10 if version == 11 else (9 if version == 10 else (8 if version == 9 else (7 if version == 8 else (6 if version == 7 else (5 if version >= 6 else (4 if version >= 5 else 3)))))))))
+		scoring_version = SCORING_VERSION if version >= 15 else (13 if version == 14 else (12 if version == 13 else (11 if version == 12 else (10 if version == 11 else (9 if version == 10 else (8 if version == 9 else (7 if version == 8 else (6 if version == 7 else (5 if version >= 6 else (4 if version >= 5 else 3))))))))))
 	else:
 		scoring_version = 1 if version == 1 else 2
 	max_barrage_bonus_units = 0
@@ -328,6 +328,10 @@ func _tick() -> void:
 	# The completed section keeps its lane through the short recap/fade. The view can
 	# still emit its final-marker celebration, but no new section is promised or scored.
 	if barrage.completing_section: return
+	# Freeze the event cursor during a replacement work group; do not eat its recovery.
+	if scoring_version >= 14 and barrage.active:
+		last_target_lane = barrage.target_lane()
+		return
 	var position_ms := road_time_ms()
 	while _event_cursor < events.size() and int(events[_event_cursor].endMs) <= position_ms:
 		_event_cursor += 1
@@ -621,11 +625,17 @@ func _restart_after_barrage() -> void:
 	# Never resume a three-second fragment or skip an entire block's worth of road.
 	# Keep a full, unplayed section and reflow its successors while the attack fades away.
 	var at := road_time_ms()
-	while _event_cursor < events.size():
-		var event: Dictionary = events[_event_cursor]
-		if int(event.endMs) > at and int(event_states[_event_cursor].possibleMs) == 0: break
-		event_states[_event_cursor]["skipped"] = true
-		_event_cursor += 1
+	if scoring_version >= 14 and barrage.resume_event_index >= 0:
+		var resume := barrage.resume_event_index
+		for index in range(_event_cursor + 1, resume): event_states[index]["skipped"] = true
+		_event_cursor = resume
+		barrage.resume_event_index = -1
+	else:
+		while _event_cursor < events.size():
+			var event: Dictionary = events[_event_cursor]
+			if int(event.endMs) > at and int(event_states[_event_cursor].possibleMs) == 0: break
+			event_states[_event_cursor]["skipped"] = true
+			_event_cursor += 1
 	if _event_cursor >= events.size(): return
 	var next: Dictionary = events[_event_cursor]
 	var gap := LaneSmashCatalog.transition_gap(absi(int(next.laneIndex) - last_target_lane))

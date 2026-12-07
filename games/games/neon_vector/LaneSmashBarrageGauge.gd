@@ -24,11 +24,11 @@ static func read(rules: NeonRules) -> Dictionary:
 	if shot.is_empty():
 		return {"id": str(rules.barrage.section.barrageId), "state": "prepare", "offset": 0.0,
 			"seconds": maxi(0, ceili((int(rules.barrage.section.startMs) - rules.elapsed_ms) / 1000.0)),
-			"prompt": "GET READY", "detail": "Change pace to dodge"}
+			"prompt": "GET READY", "detail": "Pass the red zone" if rules.scoring_version >= 14 else "Change pace to dodge"}
 	var offset := rules.barrage.projected_offset(rules)
 	var state := "live"
 	var prompt := "PEDAL FASTER" if shot.direction == "faster" else "PEDAL SLOWER"
-	var detail := "%d rpm target" % int(shot.targetRpm)
+	var detail := "%s+ rpm average" % str(float(shot.requiredAverageRpm)) if shot.get("paceMode", "") == "fixed_distance" else "%d rpm target" % int(shot.targetRpm)
 	if bool(shot.resolved):
 		state = str(shot.outcome)
 		offset = float(shot.get("resolvedRiderMeters", shot.impactRiderMeters)) - float(shot.targetMeters)
@@ -38,9 +38,10 @@ static func read(rules: NeonRules) -> Dictionary:
 		state = "rapid"
 		prompt = "WRONG LANE"
 		detail = "Follow the lit lane"
-	elif absf(offset) > LaneSmashBarrage.HALF_LENGTH + LaneSmashBarrage.RIDER_RADIUS + 2.0:
+	elif (offset if shot.get("paceMode", "") == "fixed_distance" else absf(offset)) > LaneSmashBarrage.clearance_margin(shot) + 2.0:
 		prompt = "KEEP THIS PACE"
 	return {"id": str(shot.shotId), "state": state, "offset": offset,
+		"safeEdge": LaneSmashBarrage.clearance_margin(shot),
 		"seconds": maxi(0, ceili((int(shot.impactMs) - rules.elapsed_ms) / 1000.0)), "prompt": prompt, "detail": detail}
 
 func update(delta: float, live: Dictionary, bike: Vector2, bounds: Rect2) -> void:
@@ -60,7 +61,7 @@ static func level(offset: float) -> float:
 func paint(canvas: CanvasItem, caps: Font, digits: Font, look: LaneSmashMenuTheme) -> void:
 	if alpha <= 0.001 or target.is_empty() or centre.x < 0: return
 	var state := str(target.state)
-	var safe_edge := LaneSmashBarrage.HALF_LENGTH + LaneSmashBarrage.RIDER_RADIUS
+	var safe_edge := float(target.get("safeEdge", LaneSmashBarrage.HALF_LENGTH + LaneSmashBarrage.RIDER_RADIUS))
 	var tone := RED if state in ["hit", "rapid"] else (GREEN if shown_offset > safe_edge or state == "passed" else (Color("a9bdd2") if shown_offset < -safe_edge or state in ["prepare", "held_back"] else RED))
 	var origin := centre - SIZE * 0.5
 	if _style == null: _style = look._shape(LaneSmashMenuTheme.SURFACE, RED, 2)

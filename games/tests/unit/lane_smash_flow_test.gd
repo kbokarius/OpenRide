@@ -96,6 +96,7 @@ func test_every_track_has_full_sections_paired_cadence_and_guarded_mines() -> vo
 func test_mines_penalize_each_wrong_lane_but_never_the_target_or_transition() -> void:
 	for lane in 6:
 		var course := NeonCourse.load_course("ls_10_01")
+		course.courseVersion = 14  # Isolated geometry fixture; no complete workout metadata.
 		course.events = [{"eventId": "mines", "type": "cruise", "startMs": 2000, "endMs": 12000, "laneIndex": 3}]
 		course.barrages = []
 		course.hazards = LaneSmashHazards.generate_dense(course.events)
@@ -119,7 +120,7 @@ func test_nightfall_return_has_full_section_no_extra_dead_block_and_matching_gui
 		rules.configure(course, "challenging", 150)
 		var returned := false
 		var previous_attack := false
-		for time in range(0, 145000, 50):
+		for time in range(0, 300000, 50):
 			var target := LaneSmashSteering.target_for(rules)
 			assert_int(target).is_between(0, 5)
 			var event := rules.current_event()
@@ -130,7 +131,7 @@ func test_nightfall_return_has_full_section_no_extra_dead_block_and_matching_gui
 				returned = true
 				var next := rules.current_event()
 				var gap := int(next.startMs) - rules.road_time_ms()
-				assert_int(gap).is_between(6000, 9010)
+				assert_int(gap).is_between(5940, 9010)  # sampled up to 50 active-ms after the 10-ms boundary
 				assert_int(int(next.endMs) - int(next.startMs)).is_greater_equal(5000 if next.type == "burst" else 10000)
 				# The first return corridor starts at the actual attack endpoint, not an
 				# authored event; gap_mines_test checks that runtime-only approach.
@@ -146,6 +147,7 @@ func test_nightfall_return_has_full_section_no_extra_dead_block_and_matching_gui
 func test_incoming_fire_waits_for_the_final_marker_without_dimming_the_section() -> void:
 	var rules := _bomb_rules()
 	var course := rules.course.duplicate(true)
+	course.courseVersion = 14  # Historical full-section attack handoff fixture.
 	course.events = [{"eventId": "before-attack", "type": "cruise", "startMs": 45000, "endMs": 55000, "laneIndex": 2}]
 	assert_array(rules.configure(course, "challenging", 150)).is_empty()
 	_until(rules, 52000, 140)

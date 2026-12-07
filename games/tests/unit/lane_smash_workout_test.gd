@@ -12,6 +12,7 @@ func test_named_and_random_tracks_keep_work_high_and_every_lane_change_reachable
 			for event: Dictionary in course.events:
 				var lane := int(event.laneIndex)
 				if int(event.startMs) < LaneSmashCatalog.WARMUP_ROAD_MS: assert_int(lane).is_between(0, 1)
+				elif event.get("role", "") == "recovery": assert_int(lane).is_between(1, 2)
 				else: assert_int(lane).is_between(2, 5)
 				if not previous.is_empty():
 					var jump := absi(lane - int(previous.laneIndex))
@@ -117,6 +118,7 @@ func test_saved_course_eleven_keeps_exact_final_minute_cooldown() -> void:
 	for rpm in [0, 60, 95, 140]:
 		var course := NeonCourse.load_course("ls_10_01")
 		course.courseVersion = 11
+		course.hazards = LaneSmashHazards.generate_dense(course.events)
 		course.barrages = []
 		var fingerprint := NeonCourse.fingerprint(course)
 		var rules := NeonRules.new()

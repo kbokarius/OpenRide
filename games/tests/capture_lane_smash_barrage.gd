@@ -118,7 +118,7 @@ func _sample(rules: NeonRules, t: int, mode: String) -> void:
 		var shot := rules.barrage.current_shot()
 		if not shot.is_empty():
 			var blend := clampf((t - int(shot.lockMs) - 2000) / 4000.0, 0, 1)
-			rpm = lerpf(float(shot.baselineRpm), float(shot.targetRpm), blend) if mode == "success" else float(shot.baselineRpm)
+			rpm = lerpf(float(shot.get("baselineRpm", float(shot.get("requiredAverageRpm", 80.0)) * 0.9)), float(shot.targetRpm), blend) if mode == "success" else float(shot.get("baselineRpm", float(shot.get("requiredAverageRpm", 80.0)) * 0.9))
 	elif event.get("type", "") == "hold": rpm = int(event.cadenceMin) + 10
 	var resistance := NeonRules.band_center(lane, rules.tier)
 	var watts := roundi(rpm * (0.3 + resistance * 0.045))

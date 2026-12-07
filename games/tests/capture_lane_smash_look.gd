@@ -202,7 +202,7 @@ func _sample(rules: NeonRules, t: int, scenario: String, fixed_lane: int, fixed_
 		var shot := rules.barrage.current_shot()
 		if not shot.is_empty():
 			var blend := clampf((t - int(shot.lockMs) - 2000) / 4000.0, 0, 1)
-			rpm = float(shot.baselineRpm) if scenario == "hit" else lerpf(float(shot.baselineRpm), float(shot.targetRpm), blend)
+			rpm = float(shot.get("baselineRpm", float(shot.get("requiredAverageRpm", 80.0)) * 0.9)) if scenario == "hit" else lerpf(float(shot.get("baselineRpm", float(shot.get("requiredAverageRpm", 80.0)) * 0.9)), float(shot.targetRpm), blend)
 	elif scenario == "bomb":
 		for hazard: Dictionary in rules.hazards:
 			if rules.road_time_ms() >= int(hazard.hitMs) - 2600 and rules.road_time_ms() <= int(hazard.hitMs) + 400:

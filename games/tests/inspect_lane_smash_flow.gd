@@ -14,7 +14,7 @@ func _initialize() -> void:
 		if rules.barrage.active:
 			rpm = 80.0
 			var shot := rules.barrage.current_shot()
-			if not shot.is_empty(): rpm = lerpf(float(shot.baselineRpm), float(shot.targetRpm), clampf((time - int(shot.fireMs)) / 4000.0, 0, 1))
+			if not shot.is_empty(): rpm = lerpf(float(shot.get("baselineRpm", float(shot.get("requiredAverageRpm", 80.0)) * 0.9)), float(shot.targetRpm), clampf((time - int(shot.fireMs)) / 4000.0, 0, 1))
 		var current := "ATTACK" if rules.barrage.active else (str(event.get("eventId", "end")) + (" ACTIVE" if rules.road_time_ms() >= int(event.get("startMs", 0)) else " APPROACH"))
 		if current != key:
 			print("FLOW ", time, " ", current, " lane=", lane + 1, " road=", rules.road_time_ms(), " event=", event)

@@ -131,7 +131,7 @@ func _sample(rules: NeonRules, t: int, live: bool) -> void:
 		var shot := rules.barrage.current_shot()
 		if not shot.is_empty():
 			var blend := clampf((t - int(shot.lockMs) - 2000) / 4000.0, 0, 1)
-			rpm = roundi(lerpf(float(shot.baselineRpm), float(shot.targetRpm), blend))
+			rpm = roundi(lerpf(float(shot.get("baselineRpm", float(shot.get("requiredAverageRpm", 80.0)) * 0.9)), float(shot.targetRpm), blend))
 	if live and not rules.barrage.active:
 		var bomb: Dictionary = rules.course.hazards[0]
 		if rules.road_time_ms() >= int(bomb.hitMs) - 2200 and rules.road_time_ms() <= int(bomb.hitMs) + 1000:

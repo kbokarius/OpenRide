@@ -5,12 +5,16 @@ var cases := 0
 var guidance_changes := 0
 var cadence_ticks := 0
 var simulated_ms := 0
+var recovery_sections := 0
+var replacement_attacks := 0
 
 func _initialize() -> void:
 	_run.call_deferred()
 
 func _check(ok: bool, detail: String) -> void:
-	if not ok: failures.append(detail)
+	if not ok:
+		failures.append(detail)
+		if failures.size() <= 20: print("AUDIT FAILURE ", detail)
 
 func _run() -> void:
 	var tiers := NeonRules.CURRENT_TIERS.keys()
@@ -18,7 +22,8 @@ func _run() -> void:
 		var ids: Array = LaneSmashCatalog.tracks(minutes).map(func(row): return row.id)
 		for seed_value in [7, 101, 9187, 2147483646]: ids.append(LaneSmashCatalog.random_id(minutes, seed_value))
 		for id: String in ids:
-			if not OS.get_cmdline_user_args().is_empty() and id not in OS.get_cmdline_user_args(): continue
+			var filters := Array(OS.get_cmdline_user_args()).filter(func(arg): return not str(arg).begins_with("--tier="))
+			if not filters.is_empty() and id not in filters: continue
 			var course := NeonCourse.load_course(id)
 			var errors := NeonCourse.validate(course)
 			_check(errors.is_empty(), id + " validation: " + str(errors))
@@ -33,6 +38,8 @@ func _run() -> void:
 				_check(limits.size() == (21 if tier == "kid" else 42), id + " missing resistance bands")
 			var rules := NeonRules.new()
 			var tier: String = tiers[cases % tiers.size()]
+			for arg: String in OS.get_cmdline_user_args():
+				if arg.begins_with("--tier="): tier = arg.trim_prefix("--tier=")
 			rules.configure(NeonCourse.for_difficulty(course, tier), tier, 150)
 			# Kid deliberately halves cadence, not world speed or spatial section lengths.
 			# The same road may take twice as long; adult pace budgets stay unchanged.
@@ -53,6 +60,10 @@ func _run() -> void:
 			var work_ms := 0
 			var quiet_ms := 0
 			var longest_quiet := 0
+			var work_count := 0
+			var work_lane := -1
+			var counted := {}
+			var attacks_counted := {}
 			for time in range(0, int(course.durationMs), 50):
 				var event := rules.current_event()
 				if not rules.barrage.active and not rules.barrage.completing_section and not event.is_empty():
@@ -72,13 +83,14 @@ func _run() -> void:
 				else: quiet_ms = 0
 				var lane := LaneSmashSteering.target_for(rules)
 				var kind := str(event.get("type", "cruise"))
-				var rpm := (float(event.cadenceMin) + float(event.cadenceMax)) / 2 if kind == "hold" else (140.0 if kind == "burst" else 95.0)
+				var rpm := (float(event.cadenceMin) + float(event.cadenceMax)) / 2 if kind == "hold" else (140.0 if kind == "burst" else (80.0 if event.get("role", "") == "recovery" else 95.0))
+				if tier == "kid" and kind != "hold": rpm *= 0.5
 				if rules.barrage.active:
 					lane = rules.barrage.target_lane()
 					var shot := rules.barrage.current_shot()
 					if not shot.is_empty():
 						var blend := clampf((time - int(shot.lockMs) - 2000) / 4000.0, 0, 1)
-						barrage_rpm = lerpf(float(shot.baselineRpm), float(shot.targetRpm), blend)
+						barrage_rpm = lerpf(float(shot.get("baselineRpm", float(shot.get("requiredAverageRpm", 80.0)) * 0.9)), float(shot.targetRpm), blend)
 					rpm = barrage_rpm
 				else: barrage_rpm = rpm
 				# During Incoming Fire, pace is the target; reset the ordinary lane timer.
@@ -86,7 +98,7 @@ func _run() -> void:
 					last_lane = -1
 					lane_since = time
 				elif lane != last_lane:
-					_check(time - lane_since <= 60000 * pace_factor, id + " lane exceeds cadence-adjusted time budget at " + str(time) + " gap=" + str(time - lane_since) + " from=" + str(last_lane) + " to=" + str(lane))
+					_check(time - lane_since <= 80000 * pace_factor, id + " lane exceeds cadence-adjusted time budget at " + str(time) + " gap=" + str(time - lane_since) + " from=" + str(last_lane) + " to=" + str(lane))
 					lane_since = time
 					last_lane = lane
 				if previous_target >= 0 and lane != previous_target:
@@ -101,6 +113,18 @@ func _run() -> void:
 				previous_target = lane
 				var active_section := not event.is_empty() and rules.road_time_ms() >= int(event.startMs) and rules.road_time_ms() < int(event.endMs) and not rules.barrage.active
 				if active_section:
+					if not counted.has(event.eventId):
+						counted[event.eventId] = true
+						var role := str(event.get("role", ""))
+						if role == "work":
+							work_count += 1
+							work_lane = int(event.laneIndex)
+							_check(work_count <= 3, id + " more than three work sections without recovery")
+						elif role == "recovery":
+							_check(work_count in [2, 3], id + " recovery missing its work group: " + str(work_count))
+							_check(int(event.laneIndex) < work_lane and int(event.endMs) - int(event.startMs) >= 15000, id + " inadequate recovery")
+							work_count = 0
+							recovery_sections += 1
 					visit_content_ms += 50
 					started_sections[str(event.eventId)] = rules._event_cursor
 					if event.type == "hold":
@@ -108,7 +132,14 @@ func _run() -> void:
 						var gauge := rules.cadence_target()
 						_check(gauge.get("eventId", "") == event.eventId and gauge.get("active", false), id + " cadence meter mismatch at " + str(time))
 						_check(rules.gunfire().get("eventId", "") == event.eventId, id + " missing cadence fire at " + str(time))
-				elif rules.barrage.active and time >= int(rules.barrage.section.startMs): visit_content_ms += 50
+				elif rules.barrage.active and time >= int(rules.barrage.section.startMs):
+					visit_content_ms += 50
+					if not attacks_counted.has(rules.barrage.section.barrageId):
+						attacks_counted[rules.barrage.section.barrageId] = true
+						_check(work_count == 0, id + " bomb extended a work group")
+						work_count = 2
+						work_lane = lane
+						replacement_attacks += 1
 				if not previous_event.is_empty() and previous_event != str(event.get("eventId", "")) and started_sections.has(previous_event):
 					var index := int(started_sections[previous_event])
 					var played: Dictionary = rules.events[index]
@@ -120,8 +151,9 @@ func _run() -> void:
 					_check(covered >= expected - 30, id + " interrupted section " + previous_event + " road_ms=" + str(covered))
 				previous_event = str(event.get("eventId", ""))
 				if rules.road_time_ms() >= LaneSmashCatalog.WARMUP_ROAD_MS and event.get("eventId", "") not in warmup_ids and time < int(course.durationMs) - 60000:
-					work_ms += 50
-					if lane >= 2: high_lane_ms += 50
+					if event.get("role", "") == "work" or rules.barrage.active:
+						work_ms += 50
+						if lane >= 2: high_lane_ms += 50
 				rules.push_sample({"t": time, "seq": time + 1, "cadence": rpm, "power": 250, "resistance": NeonRules.band_center(lane, rules.tier)})
 				rules.advance(time + 50)
 				seen[kind] = true
@@ -130,10 +162,12 @@ func _run() -> void:
 			if id.ends_with("_01"): print("NIGHTFALL ", minutes, "m longest_empty_ms=", longest_quiet)
 			_check(high_lane_ms == work_ms, id + " work outside lanes 3–6")
 			_check(rules.cooldown, id + " missing final-minute cooldown")
+			for index in rules.events.size():
+				if rules.event_states[index].get("skipped", false): _check(rules.events[index].get("role", "") != "recovery", id + " skipped recovery")
 			var result := rules.result()
 			_check(result.status == "completed" and rules.pause_reason.is_empty(), id + " incomplete/stalled")
 			_check(rules.hazard_states.filter(func(state): return state.hit).is_empty(), id + " target-following rider hit a road mine")
-			_check(result.barrage.hits == 0 and result.barrage.dodges == rules.barrage.schedule.filter(func(row): return not row.get("cancelled", false)).size() * 2, id + " incoming fire response")
+			_check(result.barrage.hits == 0 and result.barrage.dodges == rules.barrage.schedule.filter(func(row): return not row.get("cancelled", false)).size() * 2, id + " incoming fire response hits=" + str(result.barrage.hits) + " dodges=" + str(result.barrage.dodges) + " scheduled=" + str(rules.barrage.schedule.filter(func(row): return not row.get("cancelled", false)).size()))
 			_check(result.stars == 3 and result.scoreUnits > 0, id + " target-following score/stars")
 			_check(seen.size() == 3 and lanes.size() == 6, id + " missing section type or lane")
 			_check(rules.ghost_trace.size() == int(course.durationMs) / 100, id + " ghost coverage")
@@ -154,5 +188,5 @@ func _run() -> void:
 		_check(absf(rules.road_distance() - minf(rpm, 140) / 140.0 * 30000.0) < 0.01, "30-minute speed/distance drift")
 		_check(rules._samples.size() <= 130 and rules._power.size() <= 100 and rules.ghost_trace.size() == 18000, "unbounded input/ghost buffer")
 		await process_frame
-	print("TRACK AUDIT ", "PASS" if failures.is_empty() else "FAIL", " full_tracks=", cases, " simulated_hours=", simulated_ms / 3600000.0, " speed_traces=4 difficulties=", tiers.size(), " guidance_changes=", guidance_changes, " cadence_ticks=", cadence_ticks, " failures=", failures)
+	print("TRACK AUDIT ", "PASS" if failures.is_empty() else "FAIL", " full_tracks=", cases, " simulated_hours=", simulated_ms / 3600000.0, " speed_traces=4 difficulties=", tiers.size(), " guidance_changes=", guidance_changes, " cadence_ticks=", cadence_ticks, " recovery_sections=", recovery_sections, " replacement_attacks=", replacement_attacks, " failures=", failures)
 	quit(0 if failures.is_empty() else 1)
