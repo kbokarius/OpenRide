@@ -248,7 +248,9 @@ class NeonRecordsTest {
         assertEquals(140L, NeonRecords.decode(versioned(14), rider, 0).scoreUnits)
         // Scoring 15 aligns fixed bomb pace with the Pedal Speed lane proportions.
         assertEquals(140L, NeonRecords.decode(versioned(15), rider, 0).scoreUnits)
-        try { NeonRecords.decode(versioned(16), rider, 0) } catch (_: IllegalArgumentException) { rejected = true }
+        // Scoring 16 uses the centre of the upper half of the same bands.
+        assertEquals(140L, NeonRecords.decode(versioned(16), rider, 0).scoreUnits)
+        try { NeonRecords.decode(versioned(17), rider, 0) } catch (_: IllegalArgumentException) { rejected = true }
         assertTrue(rejected)
     }
 

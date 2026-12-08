@@ -1,8 +1,8 @@
 # Lane Smash — living technical reference
 
-Current source: revision 28, with fixed bomb escape pace tied to the Pedal Speed lane-pair midpoints (80 / 65 rpm adult; 40 / 32.5 Kid). Course 16 / generator 13 / scoring 15 preserves old saved paces, work/recovery cycles and existing rewards. This update is source-only at the owner’s request. Signed build 35 / revision 27 remains installed on the Original Bike.
+Current source: revision 29, with bomb escape averages at the centre of the upper half of Pedal Speed bands: **85 / 70 rpm adult; 42.5 / 35 Kid** in lanes 3–4 / 5–6. Course 17 / generator 14 / scoring 16 preserves older saved rules. Build 36 upgrades Room from 9 to 10, clearing Lane Smash scores/history/ghosts once; subsequent opens and in-place updates keep new records. Profiles, settings and ride telemetry are preserved.
 
-Latest signed APK and verified Peloton installation: code **35** (`1.2.0-lane-smash.27`), installed in place over Wi-Fi on December 7, 2026, then restarted to the sensor-ready track selector. See [revision-27 installation](../specs/lane-smash-v27.md#device-installation). The prior build-34 measurement found V1 callbacks averaging about 100.2 ms without fallback polling; that delivery timing was not remeasured during this installation.
+Signed build **36 / 1.2.0-lane-smash.29** was installed over Wi-Fi on December 8, 2026 and restarted to the sensor-ready selector. Old scores/ghosts are cleared; profile and workout telemetry are verified unchanged. See the [revision-29 installation record](../specs/lane-smash-v29.md#device-installation). The prior build-34 measurement found V1 callbacks averaging about 100.2 ms without fallback polling; this tuning does not alter the sensor path.
 
 This directory describes the current game. Versioned files under `docs/specs/` preserve past decisions and validation; they are historical when they disagree with this reference.
 
@@ -15,6 +15,7 @@ This directory describes the current game. Versioned files under `docs/specs/` p
 | [Player and installation guide](../LANE_SMASH.md) | Visible controls and installation |
 | [Ghost finish assessment](GHOST_FINISH_ASSESSMENT.md) | Recorded late-ride stop, complete trace verification, and separate replay endpoint hardening opportunities |
 | [Ghost playback hardening](../specs/lane-smash-ghost-hardening.md) | Coverage checks, half-second fades, honest endpoint messages and regression coverage |
+| [Revision 29](../specs/lane-smash-v29.md) | Upper-half bomb targets, one-time score reset, build 36 and installation verification |
 | [Revision 28](../specs/lane-smash-v28.md) | Bomb requirements scaled to Pedal Speed, saved-ride compatibility and source-only verification |
 | [Revision 27](../specs/lane-smash-v27.md) | Fixed bomb distance/deadline, protected recovery, balanced seeded workouts and expanded validation |
 | [Revision 26](../specs/lane-smash-v26.md) | Bomb rewards, section continuity, actual sensor diagnostics, tabular digits, tests and signed build 34 |

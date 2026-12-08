@@ -201,13 +201,13 @@ func update(rules: RefCounted) -> void:
 			rules.base_units += points * NeonRules.UNIT
 
 
-## Use the same lane-pair proportions as Pedal Speed, centred in its adult band.
-## Kid halves the unrounded requirement; saved scoring 14 retains 90/75 rpm.
+## Aim at the centre of Pedal Speed's upper half (75% through the adult band).
+## Kid halves the unrounded value. Saved scoring 15 keeps the midpoint; 14 keeps 90/75.
 ## Deadline, blast geometry and rewards are independent of this cadence scaling.
 static func pass_cadence(lane: int, tier: String, scoring_version: int = NeonRules.SCORING_VERSION) -> float:
 	var pace := 90.0 if lane < 4 else 75.0
 	if scoring_version >= 15:
-		pace = float(LaneSmashCatalog.WORK_CADENCE[lane]) + LaneSmashCatalog.CADENCE_RANGE_RPM * 0.5
+		pace = float(LaneSmashCatalog.WORK_CADENCE[lane]) + LaneSmashCatalog.CADENCE_RANGE_RPM * (0.75 if scoring_version >= 16 else 0.5)
 	return pace * (0.5 if tier == "kid" else 1.0)
 
 

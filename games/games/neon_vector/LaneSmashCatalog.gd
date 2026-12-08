@@ -88,7 +88,7 @@ static func generate(minutes: int, seed_value: int, index: int, id: String, rand
 		begin = end
 	if begin < duration:
 		phases.append({"name": "Cool down", "role": "cooldown", "startMs": begin, "endMs": duration})
-	return {"schemaVersion": 1, "courseVersion": 16, "generatorVersion": 13, "courseId": id,
+	return {"schemaVersion": 1, "courseVersion": 17, "generatorVersion": 14, "courseId": id,
 		"title": "Random / %06d" % (seed_value % 1000000) if random_track else NAMES[index],
 		"family": "random" if random_track else "catalog", "durationMs": minutes * 60000,
 		"theme": THEMES[(seed_value / 97) % 8] if random_track else THEMES[index % 8],

@@ -2,7 +2,7 @@
 
 This personal fork opens directly into **Lane Smash**, a resistance-controlled cycling game with 100 named tracks, seeded random rides, best-ride ghosts, and reactive 3D scenery. Other games and the original workout/profile controls are unavailable.
 
-Start with the [Lane Smash guide](docs/LANE_SMASH.md), [structured architecture and rules](docs/lane-smash/README.md), [current specification and validation](docs/specs/lane-smash-v28.md), and [verified Original Bike installation/sensor measurements](docs/specs/lane-smash-v26.md#device-installation-and-measured-delivery). Signed build 35 / revision 27 is installed on the Original Bike. Revision 28 is a tested source-only update; no new APK was installed.
+Start with the [Lane Smash guide](docs/LANE_SMASH.md), [structured architecture and rules](docs/lane-smash/README.md), [current specification and validation](docs/specs/lane-smash-v29.md), and [verified Original Bike installation/sensor measurements](docs/specs/lane-smash-v26.md#device-installation-and-measured-delivery). Revision 29 raises bomb targets into the upper half of each Pedal Speed band and adds a one-time score reset on the first upgrade to database version 10. Signed build 36 is installed on the Original Bike and restarted to the sensor-ready selector; later in-place updates keep new scores.
 
 ---
 

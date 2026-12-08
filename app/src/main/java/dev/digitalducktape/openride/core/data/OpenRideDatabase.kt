@@ -8,7 +8,7 @@ import dev.digitalducktape.openride.core.content.ContentSourceDao
 
 @Database(
     entities = [Profile::class, Ride::class, RideSample::class, ContentSource::class, GameResult::class, NeonAttempt::class],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 abstract class OpenRideDatabase : RoomDatabase() {
@@ -146,5 +146,19 @@ val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {
             "`payloadJson` TEXT NOT NULL, PRIMARY KEY(`attemptId`), FOREIGN KEY(`profileId`) REFERENCES `profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_neon_attempts_profileId` ON `neon_attempts` (`profileId`)")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_neon_attempts_profileId_comparisonKey` ON `neon_attempts` (`profileId`, `comparisonKey`)")
+    }
+}
+
+/**
+ * Owner-requested, one-time Lane Smash score reset for build 36. Room runs this inside
+ * its upgrade transaction and records version 10 only on success. Future opens and
+ * in-place updates therefore retain new attempts. Profiles, ride telemetry, preferences
+ * and other games' results remain intact. Keeping profiles also prevents the automatic
+ * empty-database restore from bringing the discarded scores back on this upgrade.
+ */
+val MIGRATION_9_10 = object : androidx.room.migration.Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("DELETE FROM neon_attempts")
+        db.execSQL("DELETE FROM game_results WHERE gameId = 'neon_vector'")
     }
 }

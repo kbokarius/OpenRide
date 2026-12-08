@@ -363,7 +363,7 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    fun `a version-1 database migrates to the schema Room expects at version 9`() = runTest {
+    fun `a version-1 database migrates to the schema Room expects at version 10`() = runTest {
         val name = "migration-chain-test.db"
         context.deleteDatabase(name)
         openV1Database(name).execSQL(
@@ -376,7 +376,7 @@ class DatabaseMigrationTest {
         // Room validates every table against its entities on open, so a migration that misses
         // a column, an index or a foreign key fails here.
         val room = Room.databaseBuilder(context, OpenRideDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
             .allowMainThreadQueries()
             .build()
         try {
@@ -391,7 +391,7 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    fun `a version-7 game ride keeps its bests after migrating to 9`() = runTest {
+    fun `a version-7 game ride keeps other games bests after migrating to 10`() = runTest {
         val name = "migration-7-8-bests.db"
         context.deleteDatabase(name)
         val v7 = openV1Database(name)
@@ -412,7 +412,7 @@ class DatabaseMigrationTest {
         helper = null
 
         val room = Room.databaseBuilder(context, OpenRideDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
             .allowMainThreadQueries()
             .build()
         try {
@@ -422,5 +422,54 @@ class DatabaseMigrationTest {
             room.close()
             context.deleteDatabase(name)
         }
+    }
+
+    @Test
+    fun `score reset runs once on upgrade and keeps new scores after reopening`() = runTest {
+        val name = "one-time-lane-smash-reset.db"
+        context.deleteDatabase(name)
+        val old = openV1Database(name)
+        listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
+            MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9).forEach { it.migrate(old) }
+        old.version = 9
+        old.execSQL("INSERT INTO profiles (id, name, avatarEmoji, avatarColor, ftp) VALUES (1, 'Rider', 'R', 0, 150)")
+        old.execSQL("INSERT INTO rides (id, profileId, startEpochMs, durationSec, avgCadence, maxCadence, avgPower, maxPower, avgResistance, outputKj) VALUES (1, 1, 0, 600, 80, 100, 150, 200, 40, 90.0)")
+        old.execSQL("INSERT INTO ride_samples (rideId, tSec, cadence, resistance, power) VALUES (1, 0, 80, 40, 150)")
+        for ((index, game) in listOf("neon_vector", "demo").withIndex()) {
+            old.execSQL("INSERT INTO game_results (rideId, segmentIndex, gameId, role, difficulty, startSec, durationSec, score, stars, skipped, statsJson) VALUES (1, ?, ?, 'work', 'hard', 0, 600, 150000, 3, 0, '{}')", arrayOf(index, game))
+        }
+        // Include every status: no pending checkpoint may bring an old score back on launch.
+        for ((index, status) in listOf("pending", "completed", "ended", "interrupted").withIndex()) {
+            old.execSQL("INSERT INTO neon_attempts VALUES (?, 1, 'key', 'ls_10_01', ?, 150000, 600000, 1, ?)",
+                arrayOf("old-$index", status, "{\"ghost\":[[0,0,0,0]]}"))
+        }
+        helper?.close()
+        helper = null
+        fun reopen() = Room.databaseBuilder(context, OpenRideDatabase::class.java, name)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
+                MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+            .allowMainThreadQueries().build()
+        val room = reopen()
+        val newScore = NeonAttempt("new-score", 1, "new-key", "ls_10_01", "completed", 155000, 600000, 2, "{\"ghost\":[[0,0,0,0]]}")
+        try {
+            assertEquals(emptyList<NeonAttempt>(), room.neonAttemptDao().getAllOnce())
+            assertEquals(emptyList<NeonTrackStat>(), room.neonAttemptDao().trackStats(1))
+            assertNull(room.neonAttemptDao().best(1, "key"))
+            assertEquals(listOf("demo"), room.gameResultDao().getAllOnce().map { it.gameId })
+            assertEquals("Rider", room.profileDao().getById(1)?.name)
+            assertEquals(150, room.profileDao().getById(1)?.ftp)
+            assertEquals(1, room.rideDao().getAllRidesOnce().size)
+            assertEquals(1, room.rideDao().getAllSamplesOnce().size)
+            room.neonAttemptDao().insert(newScore)
+        } finally { room.close() }
+        // An in-place reinstall retains this same on-disk DB. Neither subsequent open reruns the reset.
+        repeat(2) {
+            val reopened = reopen()
+            try {
+                assertEquals(listOf(newScore), reopened.neonAttemptDao().getAllOnce())
+                assertEquals(newScore, reopened.neonAttemptDao().best(1, "new-key"))
+            } finally { reopened.close() }
+        }
+        context.deleteDatabase(name)
     }
 }
