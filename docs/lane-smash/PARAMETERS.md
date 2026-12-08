@@ -1,6 +1,6 @@
 # Current gameplay and presentation parameters
 
-Verified against revision-27 source December 7, 2026. Signed build 35 is verified locally and awaits device connectivity for installation; build 34 remains the last verified installation. This is a tuning reference; [Rules](RULES.md) explains behavior, [Presentation](PRESENTATION.md) explains the look/audio, and [Architecture](ARCHITECTURE.md) explains ownership and persistence.
+Verified against revision-27 source December 7, 2026. Signed build 35 is installed and verified on the Original Bike. This is a tuning reference; [Rules](RULES.md) explains behavior, [Presentation](PRESENTATION.md) explains the look/audio, and [Architecture](ARCHITECTURE.md) explains ownership and persistence.
 
 ## Units and release state
 
@@ -9,7 +9,7 @@ Verified against revision-27 source December 7, 2026. Signed build 35 is verifie
 - **Road seconds** are distance divided by the maximum rules speed, 60 km/h. One road-second is 16⅔ rules-metres, drawn as 50 world metres. At a constant cadence below 140 rpm, actual seconds = road seconds × 140 / rpm. At zero cadence the road does not advance. Section lengths and mine spacing use road time; attack timers and the final-minute cooldown use active time.
 - The model uses design units, multiplied by `LaneSmashBike.SCALE = 1.3`. These dimensions describe game geometry, not a real motorcycle specification.
 - Current source rules: course **15**, generator **12**, scoring **14**, envelope **1**. Fixed bomb challenges and explicit recoveries create new exact comparison keys; compatible prior personal benchmarks remain labeled and available. Course 14 retains scoring 13 and adaptive shots. Course 13 retains scoring 12. Course 12 retains scoring 11 and mine-free gaps; course 11 retains scoring 10; older saved snapshots and histories remain readable. Kid and all adult resistance bands are unchanged.
-- Latest signed APK: **35 / 1.2.0-lane-smash.27**; local signature and embedded-pack verification passed, installation pending device connectivity. Latest verified device installation: **34 / 1.2.0-lane-smash.26**, with stronger bomb rewards, committed sections, numeric typography and sensor diagnostics, plus ghost endpoint hardening. Installed in place over Wi-Fi on November 22, 2026. See the [build and installation record](../specs/lane-smash-v26.md#device-installation-and-measured-delivery).
+- Latest signed APK and verified device installation: **35 / 1.2.0-lane-smash.27**, installed in place over Wi-Fi on December 7, 2026. Android confirmed the version, package UID/original install timestamp were unchanged, and the restarted selector displayed Bike connected · ready with saved history still visible. See the [installation record](../specs/lane-smash-v27.md#device-installation).
 
 ## Course generation and pacing
 

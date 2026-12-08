@@ -52,4 +52,10 @@ See [cycling/recovery research](../research/lanebreak/10-work-recovery-and-fixed
 - Embedded PCK SHA-256: `29dc0e6bd20cadc35b0b96bde55e5c72adfe3cb20165089550d1237c60401719`.
 - Signing certificate SHA-256: `45820456eab35d1a56adbc29d2ef7f09369b94d41f101868f5bb354ac3903773`.
 
-Wi-Fi debugging discovery found the tablet, but connection was refused. The user has been asked to wake/re-enable debugging or connect USB. No installation has yet been performed for this revision. The last verified device build remains 34. The APK and private device/signing details are not committed.
+## Device installation
+
+Installed in place over Wi-Fi on December 7, 2026, on the Original Bike (`PLTN-RB1VQ`, Android 11, build `RQ.260424.C`). The prior legacy debugging endpoint refused connections; after the user restored Wireless debugging, discovery exposed a working TLS connection endpoint. Existing laptop authorization worked without re-pairing or USB.
+
+The existing Lane Smash selector showed “Nothing to save” before installation; no ride was active. `adb install -r` returned Success. Android reports code **35** / `1.2.0-lane-smash.27`; package UID and original installation timestamp are unchanged. The signed APK checksum matched the artifact above. The application was restarted as requested and left on the track selector with **Bike connected · ready**. Previously visible saved history remained visible. No test ride was created.
+
+A pre-existing Peloton subscription notice over the app was dismissed using its close button. No Peloton application, launcher or system settings were disabled or changed. Startup logs contained no fatal, script, parse or ANR entries; existing JDWP/ION/XR platform messages remain. This is startup/selector verification, not a sustained graphics or physical sensor-latency measurement. The APK, private device endpoint, screenshots, logs and signing details are not committed.

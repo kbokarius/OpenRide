@@ -1,8 +1,8 @@
 # Lane Smash — living technical reference
 
-Current source: revision 27, with fixed-distance bomb challenges and two or three work sections followed by a full easier recovery. Course 15 / generator 12 / scoring 14 preserves older snapshots, stronger pass rewards, committed previews, 100 ms fallback/settling and tabular live numerals. Updated December 7, 2026. Signed build 35 is ready; its installation is pending restored device connectivity. The last verified installation remains build 34.
+Current source: revision 27, with fixed-distance bomb challenges and two or three work sections followed by a full easier recovery. Course 15 / generator 12 / scoring 14 preserves older snapshots, stronger pass rewards, committed previews, 100 ms fallback/settling and tabular live numerals. Updated December 7, 2026. Signed build 35 is installed and verified on the Original Bike.
 
-Latest signed APK: code **35** (`1.2.0-lane-smash.27`), verified locally. Latest verified Peloton installation: code **34** (`1.2.0-lane-smash.26`), installed in place over Wi-Fi on November 22, 2026. Actual V1 callbacks averaged about 100.2 ms, without fallback polling. See [Parameters](PARAMETERS.md#units-and-release-state) and the [revision-26 installation and measurement record](../specs/lane-smash-v26.md#device-installation-and-measured-delivery).
+Latest signed APK and verified Peloton installation: code **35** (`1.2.0-lane-smash.27`), installed in place over Wi-Fi on December 7, 2026, then restarted to the sensor-ready track selector. See [revision-27 installation](../specs/lane-smash-v27.md#device-installation). The prior build-34 measurement found V1 callbacks averaging about 100.2 ms without fallback polling; that delivery timing was not remeasured during this installation.
 
 This directory describes the current game. Versioned files under `docs/specs/` preserve past decisions and validation; they are historical when they disagree with this reference.
 

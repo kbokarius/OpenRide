@@ -2,7 +2,7 @@
 
 This personal fork opens directly into **Lane Smash**, a resistance-controlled cycling game with 100 named tracks, seeded random rides, best-ride ghosts, and reactive 3D scenery. Other games and the original workout/profile controls are unavailable.
 
-Start with the [Lane Smash guide](docs/LANE_SMASH.md), [structured architecture and rules](docs/lane-smash/README.md), [current specification and validation](docs/specs/lane-smash-v27.md), and [verified Original Bike installation/sensor measurements](docs/specs/lane-smash-v26.md#device-installation-and-measured-delivery). Signed build 35 is ready; installation status is recorded in the current specification.
+Start with the [Lane Smash guide](docs/LANE_SMASH.md), [structured architecture and rules](docs/lane-smash/README.md), [current specification and validation](docs/specs/lane-smash-v27.md), and [verified Original Bike installation/sensor measurements](docs/specs/lane-smash-v26.md#device-installation-and-measured-delivery). Signed build 35 is installed on the Original Bike; verification is recorded in the current specification.
 
 ---
 
