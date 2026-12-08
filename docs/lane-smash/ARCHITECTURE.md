@@ -117,3 +117,8 @@ Course 15 / generator 12 maps to scoring 14. `LaneSmashCatalog` authors explicit
 `LaneSmashBarrage` owns the fixed per-lane clearance distance, lock timestamp, 11-second deadline and per-shot blast depth. New shots never collect/use the rolling cadence buffer; old snapshots retain it. At a complete warm-up/recovery boundary, `resumeEventIndex` identifies the preserved recovery after the replaced work group. `NeonRules` freezes the ordinary cursor during fire, then skips only the replaced work group and rebases the intact recovery/tail/hazards. Stored snapshots remain immutable. Late attacks are cancelled together, even when their postponed timestamps lie beyond the ride.
 
 Gauge, blast geometry and collision share per-shot clearance dimensions. Records accept scoring 1–14; Room stays at schema 9 and bridge payload shape is unchanged. See [revision-27 tests and research](../specs/lane-smash-v27.md).
+
+
+## Revision 28: shared cadence proportions
+
+Course 16 / generator 13 selects scoring 15. `LaneSmashCatalog.WORK_CADENCE` and `CADENCE_RANGE_RPM` supply both authored Pedal Speed bounds and the bomb clearance midpoint. `LaneSmashBarrage.pass_cadence` receives the ride’s scoring version, preserving scoring-14 fixed 90/75 rpm targets and older adaptive shots. Kid scales the adult midpoint by exactly 0.5 without whole-rpm rounding. The resulting locked shot already drives distance, collision, gauge and prompts. No render loop, allocation pool, timer or bridge payload change is needed. Kotlin records now accept scoring 1–15; Room stays at schema 9. See [revision 28](../specs/lane-smash-v28.md).

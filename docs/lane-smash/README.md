@@ -1,6 +1,6 @@
 # Lane Smash — living technical reference
 
-Current source: revision 27, with fixed-distance bomb challenges and two or three work sections followed by a full easier recovery. Course 15 / generator 12 / scoring 14 preserves older snapshots, stronger pass rewards, committed previews, 100 ms fallback/settling and tabular live numerals. Updated December 7, 2026. Signed build 35 is installed and verified on the Original Bike.
+Current source: revision 28, with fixed bomb escape pace tied to the Pedal Speed lane-pair midpoints (80 / 65 rpm adult; 40 / 32.5 Kid). Course 16 / generator 13 / scoring 15 preserves old saved paces, work/recovery cycles and existing rewards. This update is source-only at the owner’s request. Signed build 35 / revision 27 remains installed on the Original Bike.
 
 Latest signed APK and verified Peloton installation: code **35** (`1.2.0-lane-smash.27`), installed in place over Wi-Fi on December 7, 2026, then restarted to the sensor-ready track selector. See [revision-27 installation](../specs/lane-smash-v27.md#device-installation). The prior build-34 measurement found V1 callbacks averaging about 100.2 ms without fallback polling; that delivery timing was not remeasured during this installation.
 
@@ -15,6 +15,7 @@ This directory describes the current game. Versioned files under `docs/specs/` p
 | [Player and installation guide](../LANE_SMASH.md) | Visible controls and installation |
 | [Ghost finish assessment](GHOST_FINISH_ASSESSMENT.md) | Recorded late-ride stop, complete trace verification, and separate replay endpoint hardening opportunities |
 | [Ghost playback hardening](../specs/lane-smash-ghost-hardening.md) | Coverage checks, half-second fades, honest endpoint messages and regression coverage |
+| [Revision 28](../specs/lane-smash-v28.md) | Bomb requirements scaled to Pedal Speed, saved-ride compatibility and source-only verification |
 | [Revision 27](../specs/lane-smash-v27.md) | Fixed bomb distance/deadline, protected recovery, balanced seeded workouts and expanded validation |
 | [Revision 26](../specs/lane-smash-v26.md) | Bomb rewards, section continuity, actual sensor diagnostics, tabular digits, tests and signed build 34 |
 | [Revision 25](../specs/lane-smash-v25.md) | Pre-ride score target, cross-version personal benchmarks, ghost visibility and validation; signed build 33 and verified Wi-Fi installation |

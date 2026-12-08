@@ -11,7 +11,7 @@ const TIERS := {"kid": 0, "light": 15, "moderate": 20, "hard": 25, "challenging"
 	"beginner": 20, "intermediate": 24, "advanced": 30, "expert": 34}
 const LANE_STEP := 7.0
 const KID_LANE_STEP := LANE_STEP * 0.5
-const SCORING_VERSION := 14
+const SCORING_VERSION := 15
 const LANE_SETTLE_MS := 100
 const CURRENT_SCORE_SCALE := 18
 ## Machine-gun fire over cadence sections (scoring version 7). Attackers strafe the road ahead
@@ -147,7 +147,8 @@ func configure(data: Dictionary, difficulty_id: String, watts: float) -> Array[S
 		hazard_states.append({"hit": false, "resolved": false, "penaltyUnits": 0})
 	base_units = 0
 	score_scale = CURRENT_SCORE_SCALE if int(course.courseVersion) >= 7 else 1
-	# Course version selects the rules: 15 adds fixed bombs/recovery (14), 14 adds committed presentation/pass rewards (13),
+	# Course version selects the rules: 16 scales bombs to work cadence (15),
+	# 15 adds fixed bombs/recovery (14), 14 adds committed presentation/pass rewards (13),
 	# 13 guards section gaps (12),
 	# 12 honors announced lanes at handoffs (11),
 	# 11 adds immediate passes/full-section flow (10),
@@ -156,7 +157,7 @@ func configure(data: Dictionary, difficulty_id: String, watts: float) -> Array[S
 	# fire (7), 7 the 18x scale (6); older snapshots keep the rules they were ridden under.
 	var version := int(course.courseVersion)
 	if distance_based:
-		scoring_version = SCORING_VERSION if version >= 15 else (13 if version == 14 else (12 if version == 13 else (11 if version == 12 else (10 if version == 11 else (9 if version == 10 else (8 if version == 9 else (7 if version == 8 else (6 if version == 7 else (5 if version >= 6 else (4 if version >= 5 else 3))))))))))
+		scoring_version = SCORING_VERSION if version >= 16 else (14 if version == 15 else (13 if version == 14 else (12 if version == 13 else (11 if version == 12 else (10 if version == 11 else (9 if version == 10 else (8 if version == 9 else (7 if version == 8 else (6 if version == 7 else (5 if version >= 6 else (4 if version >= 5 else 3)))))))))))
 	else:
 		scoring_version = 1 if version == 1 else 2
 	max_barrage_bonus_units = 0

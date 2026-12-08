@@ -2,7 +2,11 @@ extends GdUnitTestSuite
 
 func _locked(rpm: float, tier := "hard", lane := 2) -> NeonRules:
 	var rules := NeonRules.new()
-	assert_array(rules.configure(NeonCourse.for_difficulty(NeonCourse.load_course("ls_10_01"), tier), tier, 150)).is_empty()
+	# Pin the released build-35 contract; current pace behaviour has its own suite.
+	var course := NeonCourse.load_course("ls_10_01")
+	course.courseVersion = 15
+	course.generatorVersion = 12
+	assert_array(rules.configure(NeonCourse.for_difficulty(course, tier), tier, 150)).is_empty()
 	rules.elapsed_ms = 57990
 	rules.distance_units = 1000 * 1000000
 	rules.latest = {"cadence": rpm, "power": 150, "resistance": NeonRules.band_center(lane, tier)}

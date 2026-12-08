@@ -1,7 +1,7 @@
 class_name LaneSmashCatalog
 extends RefCounted
-## Generator v12: seeded 2–3-section work cycles followed by a full easy recovery.
-## Course v15 selects fixed-distance bombs and preserves older snapshots (scoring 14).
+## Generator v13 retains seeded work/recovery cycles and uses cadence-scaled bombs.
+## Course v16 selects scoring 15; older snapshots retain their fixed or adaptive paces.
 const LENGTHS := [10, 15, 20, 30]
 const NAMES := ["Nightfall", "Vector Run", "Cold Circuit", "Apex Protocol", "Iron Horizon", "Deep Current", "Solar Array", "Black Meridian", "Velocity", "Carbon Ridge", "Arc Reactor", "Zero Gravity", "Afterburn", "Steel Pulse", "Blue Shift", "Outer Ring", "Ion Storm", "Altitude", "Dark Matter", "Redline", "Titan", "Slipstream", "Overdrive", "Summit Relay", "Event Horizon"]
 const PATTERNS := ["Rolling", "Cadence", "Power", "Climbing", "Mixed"]
@@ -9,6 +9,7 @@ const BACKGROUNDS := ["orbital", "citadel", "asteroid", "reactor"]
 const THEMES := ["arctic", "cobalt", "copper", "titanium", "petrol", "amber", "ember", "glacier"]
 ## Work targets step down every two lanes; warm-up uses an easier spin.
 const WORK_CADENCE := [85, 85, 70, 70, 55, 55]
+const CADENCE_RANGE_RPM := 20
 const EASY_CADENCE := 75
 ## Road time is measured at the speed cap: these cannot be ridden in less than ten seconds.
 const HOLD_MS := 10000
@@ -87,7 +88,7 @@ static func generate(minutes: int, seed_value: int, index: int, id: String, rand
 		begin = end
 	if begin < duration:
 		phases.append({"name": "Cool down", "role": "cooldown", "startMs": begin, "endMs": duration})
-	return {"schemaVersion": 1, "courseVersion": 15, "generatorVersion": 12, "courseId": id,
+	return {"schemaVersion": 1, "courseVersion": 16, "generatorVersion": 13, "courseId": id,
 		"title": "Random / %06d" % (seed_value % 1000000) if random_track else NAMES[index],
 		"family": "random" if random_track else "catalog", "durationMs": minutes * 60000,
 		"theme": THEMES[(seed_value / 97) % 8] if random_track else THEMES[index % 8],
@@ -150,7 +151,7 @@ static func _add_section(events: Array, id: String, kind: String, start: int, le
 	var event := {"eventId": id, "type": kind, "startMs": start, "endMs": start + length, "laneIndex": lane, "role": role, "cycleIndex": cycle}
 	if kind == "hold":
 		event.cadenceMin = EASY_CADENCE if role == "warmup" else WORK_CADENCE[lane]
-		event.cadenceMax = int(event.cadenceMin) + 20
+		event.cadenceMax = int(event.cadenceMin) + CADENCE_RANGE_RPM
 	events.append(event)
 
 

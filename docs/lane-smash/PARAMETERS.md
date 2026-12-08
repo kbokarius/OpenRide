@@ -1,6 +1,6 @@
 # Current gameplay and presentation parameters
 
-Verified against revision-27 source December 7, 2026. Signed build 35 is installed and verified on the Original Bike. This is a tuning reference; [Rules](RULES.md) explains behavior, [Presentation](PRESENTATION.md) explains the look/audio, and [Architecture](ARCHITECTURE.md) explains ownership and persistence.
+Verified against revision-28 source. Revision 28 has not been packaged or installed; signed build 35 / revision 27 remains on the Original Bike. This is a tuning reference; [Rules](RULES.md) explains behavior, [Presentation](PRESENTATION.md) explains the look/audio, and [Architecture](ARCHITECTURE.md) explains ownership and persistence.
 
 ## Units and release state
 
@@ -8,7 +8,7 @@ Verified against revision-27 source December 7, 2026. Signed build 35 is install
 - **Active seconds** are the ride clock. Stopping pedalling consumes them; a sensor interruption freezes them.
 - **Road seconds** are distance divided by the maximum rules speed, 60 km/h. One road-second is 16⅔ rules-metres, drawn as 50 world metres. At a constant cadence below 140 rpm, actual seconds = road seconds × 140 / rpm. At zero cadence the road does not advance. Section lengths and mine spacing use road time; attack timers and the final-minute cooldown use active time.
 - The model uses design units, multiplied by `LaneSmashBike.SCALE = 1.3`. These dimensions describe game geometry, not a real motorcycle specification.
-- Current source rules: course **15**, generator **12**, scoring **14**, envelope **1**. Fixed bomb challenges and explicit recoveries create new exact comparison keys; compatible prior personal benchmarks remain labeled and available. Course 14 retains scoring 13 and adaptive shots. Course 13 retains scoring 12. Course 12 retains scoring 11 and mine-free gaps; course 11 retains scoring 10; older saved snapshots and histories remain readable. Kid and all adult resistance bands are unchanged.
+- Current source rules: course **16**, generator **13**, scoring **15**, envelope **1**. Bomb clearance follows the adult Pedal Speed midpoint, halved for Kid. New exact comparison keys preserve saved behavior; compatible prior personal benchmarks remain labeled and available. Course 15 retains scoring 14 and 90/75 rpm fixed paces. Course 14 retains scoring 13 and adaptive shots. Course 13 retains scoring 12. Course 12 retains scoring 11 and mine-free gaps; course 11 retains scoring 10; older saved snapshots and histories remain readable. Kid and all adult resistance bands are unchanged.
 - Latest signed APK and verified device installation: **35 / 1.2.0-lane-smash.27**, installed in place over Wi-Fi on December 7, 2026. Android confirmed the version, package UID/original install timestamp were unchanged, and the restarted selector displayed Bike connected · ready with saved history still visible. See the [installation record](../specs/lane-smash-v27.md#device-installation).
 
 ## Course generation and pacing
@@ -34,7 +34,7 @@ Source: [LaneSmashCatalog.gd](../../games/games/neon_vector/LaneSmashCatalog.gd)
 | Cooldown | Requested at 60 active seconds remaining; finish an active section before changing lanes. An already-announced approach keeps its exact section type, cadence limits and full length before stepping down by at most three lanes. Then descend toward lane 1 with Collect-only cooldown sections and no mines or gunfire |
 | Boundary exception | The fixed ride finish can end a section; attack and cooldown handoffs no longer shorten an active section. Very slow/stopped riding can reduce the available cooldown time |
 | Road length | `minutes × 1,000 + 300` rules-metres; sufficient for the 140-rpm speed cap |
-| Latest full-course audit | Revision 27: 232 full rides / 72.5 simulated hours, every named track and 16 random seeds at both adult and Kid paces; eight extra speed traces; all six mappings. Zero failures or target-following mine hits. Adult Nightfall longest empty approach 19.4 s; Kid 38.2 s. Lane-visit caps in the audit are 80/160 actual seconds to accommodate three work sections; these are trace checks, not guarantees while stopped |
+| Latest full-course audit | Revision 28: 232 full rides / 72.5 simulated hours, every named track and 16 random seeds at both adult and Kid paces; eight extra speed traces; all six mappings. Zero failures or target-following mine hits. Adult Nightfall longest empty approach 19.4 s; Kid 38.2 s. Lane-visit caps in the audit are 80/160 actual seconds to accommodate three work sections; these are trace checks, not guarantees while stopped |
 
 ## Resistance, cadence and guidance
 
@@ -113,9 +113,9 @@ Source: [LaneSmashBarrage.gd](../../games/games/neon_vector/LaneSmashBarrage.gd)
 | Target lanes | The next unannounced work group’s lane (3–6); reachable from its preceding recovery within three lanes |
 | Charge / fire | Charge 2 s; first charge at zone start −2 s, fire at entry; second charge at +16 s, fire at +18 s |
 | Normal flight | 9 s after firing, 11 s after lock |
-| Fixed clearance requirement | From each shot lock, cover more than 117.857 rules-metres in lanes 3–4 or 98.214 in lanes 5–6 within 11 s. Equivalent average 90 / 75 rpm; never derived from incoming speed |
-| Kid fixed clearance | Half the adult distance: 58.929 / 49.107 rules-metres, equivalent average 45 / 37.5 rpm; same 11 s deadline |
-| Pace recommendation | Fixed average +10 rpm adult / +5 Kid for headroom. Actual integrated distance determines the result. Saved scoring ≤13 retains the prior two-second rolling cadence target |
+| Fixed clearance requirement | From each shot lock, cover more than 104.762 rules-metres in lanes 3–4 or 85.119 in lanes 5–6 within 11 s. Equivalent average 80 / 65 rpm, the Pedal Speed midpoints; never derived from incoming speed |
+| Kid fixed clearance | Half the adult distance: 52.381 / 42.560 rules-metres, equivalent average 40 / 32.5 rpm; same 11 s deadline |
+| Pace recommendation | Fixed average +10 rpm adult / +5 Kid for headroom. Actual integrated distance determines the result. Saved scoring 14 retains 90/75 rpm (Kid 45/37.5); scoring ≤13 retains the prior two-second rolling cadence target |
 | Wrong-lane drop | At firing or entry into an unresolved blast footprint: strike within 450 ms, or earlier if the original impact is sooner; cannot be cancelled by steering afterward |
 | Full-width footprint | Adult blast half-length 20 rules-metres / Kid 10; rider margin 1.5. Center is lock distance + required distance − clearance margin |
 | Successful pass | After launch, nonrapid shot, rider distance strictly greater than `targetMeters + clearance_margin(shot)`; +3,600 immediately, once (saved course ≤13: +1,800) |

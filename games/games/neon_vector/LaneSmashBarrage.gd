@@ -144,7 +144,7 @@ func update(rules: RefCounted) -> void:
 			"targetMeters": distance + baseline / NeonRules.MAX_CADENCE * NeonRules.MAX_SPEED_MPS * WARNING_MS / 1000.0,
 			"fireRiderMeters": -1.0, "slot": int(section.slots[_next_shot]), "resolved": false, "hit": false, "points": 0, "impactRiderMeters": 0.0}
 		if rules.scoring_version >= 14:
-			var pace := pass_cadence(target_lane(), rules.tier)
+			var pace := pass_cadence(target_lane(), rules.tier, rules.scoring_version)
 			var required := pace / NeonRules.MAX_CADENCE * NeonRules.MAX_SPEED_MPS * WARNING_MS / 1000.0
 			shot.erase("baselineRpm")
 			shot.merge({"paceMode": "fixed_distance", "lockRiderMeters": distance,
@@ -201,10 +201,14 @@ func update(rules: RefCounted) -> void:
 			rules.base_units += points * NeonRules.UNIT
 
 
-## Fixed lane-specific clearance pace: higher-resistance lanes require less cadence.
-## Kid halves the distance requirement and blast depth, not the available reaction time.
-static func pass_cadence(lane: int, tier: String) -> float:
-	return (90.0 if lane < 4 else 75.0) * (0.5 if tier == "kid" else 1.0)
+## Use the same lane-pair proportions as Pedal Speed, centred in its adult band.
+## Kid halves the unrounded requirement; saved scoring 14 retains 90/75 rpm.
+## Deadline, blast geometry and rewards are independent of this cadence scaling.
+static func pass_cadence(lane: int, tier: String, scoring_version: int = NeonRules.SCORING_VERSION) -> float:
+	var pace := 90.0 if lane < 4 else 75.0
+	if scoring_version >= 15:
+		pace = float(LaneSmashCatalog.WORK_CADENCE[lane]) + LaneSmashCatalog.CADENCE_RANGE_RPM * 0.5
+	return pace * (0.5 if tier == "kid" else 1.0)
 
 
 static func clearance_margin(shot: Dictionary) -> float:
