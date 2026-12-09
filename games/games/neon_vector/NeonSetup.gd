@@ -35,6 +35,7 @@ var length_label: Label
 var range_label: Label
 var course_label: Label
 var palette_label: Label
+var burst_label: Label
 var score_label: Label
 var start_button: Button
 var sensor_label: Label
@@ -191,8 +192,8 @@ func _build_setup() -> void:
 	panel.add_theme_stylebox_override("panel", look.panel_style(Color(LaneSmashMenuTheme.SURFACE_SOLID, 0.9)))
 	add_child(panel)
 	var box := VBoxContainer.new()
-	box.position = Vector2(PANEL_X + PANEL_PAD, CONTENT_TOP + LaneSmashMenuTheme.S3)
-	box.size = Vector2(inner, CONTENT_BOTTOM - CONTENT_TOP - 2 * LaneSmashMenuTheme.S3)
+	box.position = Vector2(PANEL_X + PANEL_PAD, CONTENT_TOP + LaneSmashMenuTheme.S2)
+	box.size = Vector2(inner, CONTENT_BOTTOM - CONTENT_TOP - LaneSmashMenuTheme.S2 - LaneSmashMenuTheme.S3)
 	box.add_theme_constant_override("separation", 0)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
@@ -214,7 +215,7 @@ func _build_setup() -> void:
 		_rebuild_tracks()
 		_refresh_course())
 	box.add_child(length_picker)
-	box.add_child(_gap(LaneSmashMenuTheme.S2))
+	box.add_child(_gap(LaneSmashMenuTheme.S1))
 	var resistance := HBoxContainer.new()
 	resistance.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(resistance)
@@ -240,7 +241,7 @@ func _build_setup() -> void:
 			button.add_theme_font_size_override("font_size", 34)
 			row.add_child(button)
 			tier_buttons[id] = button
-	box.add_child(_gap(LaneSmashMenuTheme.S2))
+	box.add_child(_gap(LaneSmashMenuTheme.S1))
 	var rule := ColorRect.new()
 	rule.custom_minimum_size = Vector2(inner, 2)
 	rule.color = Color(LaneSmashMenuTheme.ACCENT, 0.18)
@@ -254,6 +255,9 @@ func _build_setup() -> void:
 	palette_label = look.label("", LaneSmashMenuTheme.LABEL, LaneSmashMenuTheme.ACCENT.lerp(Color.WHITE, 0.3))
 	palette_label.clip_text = true
 	box.add_child(palette_label)
+	burst_label = look.label("", LaneSmashMenuTheme.LABEL, LaneSmashMenuTheme.TEXT)
+	burst_label.name = "PowerBursts"
+	box.add_child(burst_label)
 	score_label = look.label("", LaneSmashMenuTheme.LABEL, LaneSmashMenuTheme.TEXT_MUTED)
 	score_label.clip_text = true
 	score_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -359,6 +363,7 @@ func _refresh_course() -> void:
 	var sky_id := str(course.get("background", "orbital"))
 	course_label.text = str(course.get("title", ""))
 	palette_label.text = "%s  ·  %s" % [palette.title, LaneSmashEnvironment.TITLES.get(sky_id, "Prismatic flow")]
+	burst_label.text = LaneSmashCatalog.burst_summary(course)
 	score_label.text = _score_text(str(course.get("courseId", "")))
 	# The backdrop previews the selected track's own colours and sky.
 	var colors := LaneSmashEnvironment.palette(Color(palette.accent))

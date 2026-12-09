@@ -1,5 +1,6 @@
 extends GdUnitTestSuite
 
+const CURRENT := preload("res://tests/fixtures/catalog_v15.gd")
 const OLD := preload("res://tests/fixtures/catalog_v14.gd")
 const BURSTS := {10: 12, 15: 20, 20: 26, 30: 40}
 
@@ -11,7 +12,7 @@ func test_every_track_has_exactly_double_the_bursts_with_full_sections_and_safe_
 		ids.append(LaneSmashCatalog.random_id(minutes, 2147483646))
 		for id: String in ids:
 			var old := OLD.load_track(id)
-			var course := NeonCourse.load_course(id)
+			var course := CURRENT.load_track(id)
 			assert_array(NeonCourse.validate(course)).override_failure_message(id).is_empty()
 			var bursts: Array = course.events.filter(func(e): return e.type == "burst")
 			assert_int(bursts.size()).override_failure_message(id).is_equal(BURSTS[minutes])
@@ -38,8 +39,8 @@ func test_new_layout_is_seeded_balanced_and_uses_unchanged_bomb_and_scoring_rule
 	for minutes: int in LaneSmashCatalog.LENGTHS:
 		var budgets: Array[float] = []
 		for row: Dictionary in LaneSmashCatalog.tracks(minutes):
-			var course := NeonCourse.load_course(row.id)
-			assert_str(NeonCourse.fingerprint(course)).is_equal(NeonCourse.fingerprint(NeonCourse.load_course(row.id)))
+			var course := CURRENT.load_track(row.id)
+			assert_str(NeonCourse.fingerprint(course)).is_equal(NeonCourse.fingerprint(CURRENT.load_track(row.id)))
 			assert_str(NeonCourse.fingerprint(course)).is_not_equal(NeonCourse.fingerprint(OLD.load_track(row.id)))
 			assert_int(course.courseVersion).is_equal(18)
 			assert_int(course.generatorVersion).is_equal(15)
@@ -68,7 +69,7 @@ func test_saved_build36_layout_keeps_its_fingerprint_and_can_still_be_played() -
 
 func test_burst_pairs_keep_clear_separation_and_cannot_bypass_recovery_limits() -> void:
 	for change in ["old_version", "too_close", "third_burst"]:
-		var course := NeonCourse.load_course("ls_10_01")
+		var course := CURRENT.load_track("ls_10_01")
 		var group: Array = course.events.filter(func(e): return e.get("cycleIndex", -1) == 1 and e.role == "work")
 		match change:
 			"old_version": course.courseVersion = 17

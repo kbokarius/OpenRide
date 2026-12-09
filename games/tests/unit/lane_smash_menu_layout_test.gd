@@ -64,7 +64,7 @@ func test_selector_targets_text_and_columns() -> void:
 	assert_int(screen.course.events[1].cadenceMin).is_equal(38)
 	var kid_rules := NeonRules.new()
 	kid_rules.configure(screen.course, "kid", 150)
-	assert_str(screen._track_keys["%s:kid:150" % screen.course.courseId]).is_equal(kid_rules.comparison_key(screen.rider_id))
+	assert_str(screen._score_text(str(screen.course.courseId))).is_equal(NeonBenchmark.menu_text(NeonBenchmark.select(screen._progress.get("trackStats", {}), kid_rules, screen.rider_id)))
 	for duration in ["10", "15", "20", "30"]:
 		screen.length_picker.pick(duration)
 		for tier in NeonRules.CURRENT_TIERS:
@@ -96,6 +96,7 @@ func test_track_cards_keep_their_text_inside() -> void:
 	assert_int(screen.track_buttons.size()).is_equal(25)
 	for card in screen.track_buttons:
 		assert_vector(card.size).is_equal(LaneSmashTrackCard.SIZE)
+		assert_str(card.burst_label.text).is_equal(LaneSmashCatalog.burst_summary(screen._track_rows[screen.track_buttons.find(card)]))
 		for child in card.get_children():
 			if not child is Label or not child.visible: continue
 			assert_float(child.position.x).is_greater_equal(LaneSmashTrackCard.PAD)
@@ -184,3 +185,19 @@ func test_the_track_library_scrolls_when_the_finger_starts_on_a_card() -> void:
 	await get_tree().process_frame
 	assert_int(screen.selected_index).is_equal(screen.track_buttons.find(visible_card))
 
+
+
+func test_selected_and_random_track_show_the_actual_burst_density() -> void:
+	var screen := await _screen()
+	for minutes: int in LaneSmashCatalog.LENGTHS:
+		screen.length_picker.pick(str(minutes))
+		for index in range(3):
+			screen._pick_track(index)
+			await get_tree().process_frame
+			assert_str(screen.burst_label.text).is_equal(LaneSmashCatalog.burst_summary(screen.course))
+			assert_float(screen.burst_label.get_global_rect().end.x).is_less_equal(1920.0 - LaneSmashMenuTheme.MARGIN - NeonSetup.PANEL_PAD)
+		for seed_value in [1, 2, 3]:
+			screen.random_seed = seed_value
+			screen._refresh_course()
+			assert_int(int(screen.course.powerBurstLevel)).is_equal(seed_value % 3)
+			assert_str(screen.burst_label.text).is_equal(LaneSmashCatalog.burst_summary(screen.course))

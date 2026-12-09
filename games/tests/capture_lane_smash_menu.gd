@@ -3,6 +3,7 @@ extends SceneTree
 var out := ""
 
 func _initialize() -> void:
+	AudioServer.set_bus_mute(0, true) # Local visual tests are always silent.
 	root.set_flag(Window.FLAG_NO_FOCUS, true)
 	root.hide()
 	_run.call_deferred()
@@ -17,6 +18,10 @@ func _run() -> void:
 	NeonRecords.path = "user://menu_review_" + NeonRecords.new_id()
 	var options = load("res://framework/GameOptions.gd")
 	options.path = NeonRecords.path + "_options.cfg"
+	var silent := ConfigFile.new()
+	silent.set_value(options.AUDIO_SECTION, "music", "off")
+	silent.save(options.path)
+	options.reload()
 	DisplayServer.window_set_size(Vector2i(1440, 810))
 	change_scene_to_file("res://hub/Hub.tscn")
 	await process_frame

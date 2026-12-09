@@ -2,17 +2,18 @@ class_name LaneSmashTrackCard
 extends Button
 ## A single canvas shader, clipped by the library; no per-card cameras or viewports.
 ##
-##   LaneSmashTrackCard (1040 x 188, cut corners)
+##   LaneSmashTrackCard (1040 x 232, cut corners)
 ##   ├ AnimatedPreview: the track's own sky on the right, under a scrim for the text
 ##   ├ accent bar, number                               28 px from the left edge
 ##   ├ title / pattern · palette · sky / last and best   one 104 px text column
 ##   └ SELECTED badge                                    28 px from the right edge
-const SIZE := Vector2(1040, 188)
+const SIZE := Vector2(1040, 232)
 const PAD := 28.0
 const TEXT_X := 104.0
 var preview_clip: Control
 var preview: ColorRect
 var score_label: Label
+var burst_label: Label
 var selected_label: Label
 var accent: Color
 var preview_distance := 0.0
@@ -70,8 +71,12 @@ func configure(row: Dictionary, index: int, look: GameTheme, action: Callable) -
 	var description := look.label("%s · %s" % [row.description, LaneSmashEnvironment.TITLES[row.background]], LaneSmashMenuTheme.LABEL, vivid.lerp(Color.WHITE, 0.35))
 	description.position = Vector2(TEXT_X, 76)
 	add_child(description)
+	burst_label = look.label(LaneSmashCatalog.burst_summary(row), LaneSmashMenuTheme.LABEL, LaneSmashMenuTheme.TEXT)
+	burst_label.name = "PowerBursts"
+	burst_label.position = Vector2(TEXT_X, 120)
+	add_child(burst_label)
 	score_label = look.label("", LaneSmashMenuTheme.LABEL, LaneSmashMenuTheme.TEXT_MUTED)
-	score_label.position = Vector2(TEXT_X, 124)
+	score_label.position = Vector2(TEXT_X, 164)
 	score_label.clip_text = true
 	score_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	add_child(score_label)

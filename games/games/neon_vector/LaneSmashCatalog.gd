@@ -1,9 +1,12 @@
 class_name LaneSmashCatalog
 extends RefCounted
-## Generator v15 doubles authored bursts while retaining full work/recovery cycles.
-## Course v18 keeps scoring 16; saved snapshots retain their original layout.
+## Generator v16 staggers Standard, Boosted and Supercharged burst densities.
+## Course v19 keeps scoring 16; saved snapshots retain their original layout.
 const LENGTHS := [10, 15, 20, 30]
 const NAMES := ["Nightfall", "Vector Run", "Cold Circuit", "Apex Protocol", "Iron Horizon", "Deep Current", "Solar Array", "Black Meridian", "Velocity", "Carbon Ridge", "Arc Reactor", "Zero Gravity", "Afterburn", "Steel Pulse", "Blue Shift", "Outer Ring", "Ion Storm", "Altitude", "Dark Matter", "Redline", "Titan", "Slipstream", "Overdrive", "Summit Relay", "Event Horizon"]
+const BURST_MULTIPLIERS := [1, 2, 4]
+const BURST_LEVELS := ["Standard", "Boosted", "Supercharged"]
+const BASE_BURST_COUNTS := {10: 6, 15: 10, 20: 13, 30: 20}
 const PATTERNS := ["Rolling", "Cadence", "Power", "Climbing", "Mixed"]
 const BACKGROUNDS := ["orbital", "citadel", "asteroid", "reactor"]
 const THEMES := ["arctic", "cobalt", "copper", "titanium", "petrol", "amber", "ember", "glacier"]
@@ -32,7 +35,7 @@ static func tracks(minutes: int) -> Array[Dictionary]:
 	if minutes not in LENGTHS:
 		return list
 	for i in 25:
-		list.append({"id": "ls_%d_%02d" % [minutes, i + 1], "title": NAMES[i], "description": "%s · %s" % [PATTERNS[i % 5], NeonWorlds.world(THEMES[i % 8]).title], "theme": THEMES[i % 8], "background": BACKGROUNDS[(i / 3) % 4]})
+		list.append({"id": "ls_%d_%02d" % [minutes, i + 1], "title": NAMES[i], "description": "%s · %s" % [PATTERNS[i % 5], NeonWorlds.world(THEMES[i % 8]).title], "theme": THEMES[i % 8], "background": BACKGROUNDS[(i / 3) % 4], "powerBurstLevel": i % 3, "powerBurstCount": burst_count(minutes, i % 3)})
 	return list
 
 static func random_id(minutes: int, seed_value: int) -> String:
@@ -59,21 +62,27 @@ static func generate(minutes: int, seed_value: int, index: int, id: String, rand
 	_add_section(events, "b000-0", "cruise", 3000, 10000, 0, "warmup", -1)
 	_add_section(events, "b001-0", "hold", 19000, 10000, 1, "warmup", -1)
 	phases.append({"name": "Warm up", "role": "warmup", "startMs": 0, "endMs": WARMUP_ROAD_MS})
-	var work_lanes := _balanced_work_order(seed_value, duration)
+	var level := seed_value % 3 if random_track else index % 3
+	var plan := _work_plan(minutes, level)
+	var work_lanes := _balanced_work_order(seed_value, plan)
 	var begin := WARMUP_ROAD_MS
 	var order_state := seed_value
-	for cycle in range(work_lanes.size() - 1):
+	for cycle in plan.size():
 		var lane: int = work_lanes[cycle]
 		var next_lane: int = work_lanes[cycle + 1]
 		var recovery_lane := maxi(1, maxi(lane - 3, next_lane - 3))
 		# Equal cycle budgets across seeds; vary ordering and lane, not workload volume.
 		order_state = (order_state * 48271) % 2147483647
-		var kinds := _work_kinds(cycle)
+		var kinds: Array = plan[cycle].kinds.duplicate()
+		var lengths: Array = plan[cycle].lengths.duplicate()
 		if order_state % 2 != 0:
 			var first: String = kinds[0]
 			kinds[0] = kinds[1]
 			kinds[1] = first
-		var work_length := _work_length(cycle)
+			var first_length: int = lengths[0]
+			lengths[0] = lengths[1]
+			lengths[1] = first_length
+		var work_length := _sum_lengths(lengths)
 		var opening := 9000  # equal budget; at least the required 6/7.5/9 s allowance
 		var work_end := begin + opening + work_length + (kinds.size() - 1) * GAP_MIN_MS
 		var end := work_end + 9000 + RECOVERY_MS
@@ -82,7 +91,7 @@ static func generate(minutes: int, seed_value: int, index: int, id: String, rand
 		var at := begin + opening
 		for part in kinds.size():
 			var kind: String = kinds[part]
-			var length := _section_length(cycle, part, kind)
+			var length: int = lengths[part]
 			_add_section(events, "c%03d-%d" % [cycle, part], kind, at, length, lane, "work", cycle)
 			at += length + GAP_MIN_MS
 		phases.append({"name": "Recovery", "role": "recovery", "startMs": work_end, "endMs": end})
@@ -90,7 +99,8 @@ static func generate(minutes: int, seed_value: int, index: int, id: String, rand
 		begin = end
 	if begin < duration:
 		phases.append({"name": "Cool down", "role": "cooldown", "startMs": begin, "endMs": duration})
-	return {"schemaVersion": 1, "courseVersion": 18, "generatorVersion": 15, "courseId": id,
+	return {"schemaVersion": 1, "courseVersion": 19, "generatorVersion": 16,
+		"powerBurstLevel": level, "powerBurstCount": burst_count(minutes, level), "courseId": id,
 		"title": "Random / %06d" % (seed_value % 1000000) if random_track else NAMES[index],
 		"family": "random" if random_track else "catalog", "durationMs": minutes * 60000,
 		"theme": THEMES[(seed_value / 97) % 8] if random_track else THEMES[index % 8],
@@ -105,43 +115,81 @@ static func _burst_length(cycle: int) -> int:
 	return 5000 + ((cycle / 3 + cycle) % 3) * 1000
 
 
-## A 2/3/3 section rotation gives four bursts per complete three-cycle wave, previously
-## two. The added five-second burst replaces regular work across the wave, retaining
-## the same complete cycle counts for each duration and every full easier recovery.
-static func _work_kinds(cycle: int) -> Array[String]:
-	match cycle % 3:
-		0: return ["cruise", "hold"]
-		1: return ["hold", "burst", "burst"]
-		_: return ["burst", "cruise", "burst"]
+static func burst_count(minutes: int, level: int) -> int:
+	return int(BASE_BURST_COUNTS.get(minutes, 0)) * int(BURST_MULTIPLIERS[clampi(level, 0, 2)])
 
 
-static func _section_length(cycle: int, part: int, kind: String) -> int:
-	if kind != "burst": return HOLD_MS if kind == "hold" else COLLECT_MS
-	return _burst_length(cycle) if part == 2 else EXTRA_BURST_MS
+## Counts describe the complete authored road. Distance, timed bombs and cooldown
+## determine how much of that road a rider reaches before the ride timer expires.
+static func burst_summary(data: Dictionary) -> String:
+	var count := int(data.get("powerBurstCount", -1))
+	if count < 0: count = data.get("events", []).filter(func(e): return e.type == "burst").size()
+	var level := int(data.get("powerBurstLevel", -1))
+	if level not in range(3): return "%d Power Bursts · saved track" % count
+	return "%d Power Bursts · %s %d×" % [count, BURST_LEVELS[level], BURST_MULTIPLIERS[level]]
 
 
-static func _work_length(cycle: int) -> int:
+static func _sum_lengths(lengths: Array) -> int:
 	var total := 0
-	var kinds := _work_kinds(cycle)
-	for part in kinds.size(): total += _section_length(cycle, part, kinds[part])
+	for length: int in lengths: total += length
 	return total
+
+
+## Equal time/mix budgets within a duration and density; only seeded order/lane vary.
+## Standard restores v14 counts; Boosted retains v15 counts. Supercharged adds full
+## bursts in the same lane, keeping a regular section and full recovery in every group.
+static func _work_plan(minutes: int, level: int) -> Array[Dictionary]:
+	var plan: Array[Dictionary] = []
+	var duration := minutes * 60000
+	if level == 2:
+		var count := burst_count(minutes, level)
+		var groups := count / 3
+		# Base: 29s warmup, 9s entry + 9s exit + 15s recovery + 10s regular per
+		# group, plus each 5s burst and its 2s separator. Distribute spare whole
+		# seconds across bursts (5–7s) and leave a 20s authored cooldown tail.
+		var base := WARMUP_ROAD_MS + groups * 43000 + count * 7000
+		var extra_seconds := clampi((duration - base - 20000) / 1000, 0, count * 2)
+		var four_burst_groups := count - groups * 3
+		var variable_bursts := (groups - four_burst_groups) * 3
+		var ordinal := 0
+		for cycle in groups:
+			var kinds: Array = ["hold" if cycle % 2 == 0 else "cruise"]
+			var lengths: Array[int] = [10000]
+			var bursts := ((cycle + 1) * count) / groups - (cycle * count) / groups
+			for part in bursts:
+				kinds.append("burst")
+				var extra := 0
+				if bursts == 3:
+					extra = ((ordinal + 1) * extra_seconds) / variable_bursts - (ordinal * extra_seconds) / variable_bursts
+					ordinal += 1
+				lengths.append(5000 + extra * 1000)
+			plan.append({"kinds": kinds, "lengths": lengths})
+		return plan
+	var at := WARMUP_ROAD_MS
+	var cycle := 0
+	while at < duration:
+		var kinds: Array = ["cruise", "hold"]
+		if cycle % 3 == 1: kinds = ["hold", "burst"] if level == 0 else ["hold", "burst", "burst"]
+		elif cycle % 3 == 2: kinds = ["cruise", "hold", "burst"] if level == 0 else ["burst", "cruise", "burst"]
+		var lengths: Array[int] = []
+		for part in kinds.size():
+			lengths.append((_burst_length(cycle) if level == 0 or part == 2 else EXTRA_BURST_MS) if kinds[part] == "burst" else 10000)
+		var span := 18000 + RECOVERY_MS + _sum_lengths(lengths) + (kinds.size() - 1) * GAP_MIN_MS
+		if at + span > duration: break
+		plan.append({"kinds": kinds, "lengths": lengths})
+		at += span
+		cycle += 1
+	return plan
 
 
 ## Bound variation in total resistance exposure without flattening seeded lane order.
 ## Balance resistance exposure and cadence demand together across seeded lane orders.
-static func _balanced_work_order(seed_value: int, duration: int) -> Array[int]:
+static func _balanced_work_order(seed_value: int, plan: Array[Dictionary]) -> Array[int]:
 	var lengths: Array[int] = []
 	var hold_lengths: Array[int] = []
-	var at := WARMUP_ROAD_MS
-	var cycle := 0
-	while at < duration:
-		var length := _work_length(cycle)
-		var span := 18000 + RECOVERY_MS + length + (_work_kinds(cycle).size() - 1) * GAP_MIN_MS
-		if at + span > duration: break
-		lengths.append(length)
-		hold_lengths.append(HOLD_MS if "hold" in _work_kinds(cycle) else 0)
-		at += span
-		cycle += 1
+	for group: Dictionary in plan:
+		lengths.append(_sum_lengths(group.lengths))
+		hold_lengths.append(HOLD_MS if "hold" in group.kinds else 0)
 	var work_sum := 0
 	for length: int in lengths: work_sum += length
 	var target := work_sum * 3.5 + lengths.size() * RECOVERY_MS * 1.5
@@ -192,7 +240,7 @@ static func transition_gap(lanes: int) -> int:
 
 
 ## Validate the saved authoring contract, independently of runtime attack replacement.
-static func validate_workout(events: Array) -> Array[String]:
+static func validate_workout(events: Array, level := 1) -> Array[String]:
 	var errors: Array[String] = []
 	var count := 0
 	var bursts := 0
@@ -211,12 +259,12 @@ static func validate_workout(events: Array) -> Array[String]:
 		if role == "work":
 			count += 1
 			if event.type == "burst": bursts += 1
-			if bursts > 2: errors.append("Work group has more than two power bursts")
+			if bursts > (4 if level == 2 else 2 if level == 1 else 1): errors.append("Too many power bursts in work group")
 			if count == 1: lane = int(event.laneIndex)
-			if int(event.laneIndex) != lane or lane not in range(2, 6) or count > 3 or length < (5000 if event.type == "burst" else 10000):
+			if int(event.laneIndex) != lane or lane not in range(2, 6) or count > (5 if level == 2 else 3) or length < (5000 if event.type == "burst" else 10000):
 				errors.append("Invalid work group")
 		elif role == "recovery":
-			if count not in [2, 3] or int(event.laneIndex) not in [1, 2] or int(event.laneIndex) >= lane or event.type != "cruise" or length < RECOVERY_MS:
+			if count < 2 or count > (5 if level == 2 else 3) or count == bursts or int(event.laneIndex) not in [1, 2] or int(event.laneIndex) >= lane or event.type != "cruise" or length < RECOVERY_MS:
 				errors.append("Work needs one full easier recovery")
 			count = 0
 			bursts = 0

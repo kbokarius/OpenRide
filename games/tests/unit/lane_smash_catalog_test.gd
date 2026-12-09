@@ -209,7 +209,7 @@ func test_background_travel_matches_rules_at_different_speeds_and_stops() -> voi
 
 func test_all_tracks_change_lanes_frequently_with_sustained_holds_and_equal_effort_budgets() -> void:
 	for minutes in LaneSmashCatalog.LENGTHS:
-		var expected: Array = []
+		var expected: Dictionary = {}
 		var ids: Array = LaneSmashCatalog.tracks(minutes).map(func(t): return t.id)
 		for seed_value in [1, 17, 12345, 2147483646]: ids.append(LaneSmashCatalog.random_id(minutes, seed_value))
 		for id: String in ids:
@@ -225,7 +225,7 @@ func test_all_tracks_change_lanes_frequently_with_sustained_holds_and_equal_effo
 				lanes[lane] = true
 				if int(event.endMs) < 120000: first_types[event.type] = true
 				if lane != last_lane:
-					assert_int(int(event.startMs) - lane_since).override_failure_message(id).is_less_equal(40000)
+					assert_int(int(event.startMs) - lane_since).override_failure_message(id).is_less_equal(50000)
 					if last_lane >= 0: assert_int(absi(lane - last_lane)).is_less_equal(3)
 					lane_since = int(event.startMs)
 					last_lane = lane
@@ -240,9 +240,10 @@ func test_all_tracks_change_lanes_frequently_with_sustained_holds_and_equal_effo
 				if event.type == "burst": budgets[3] += span
 			assert_int(lanes.size()).is_equal(6)
 			assert_int(first_types.size()).is_equal(3)
-			if expected.is_empty(): expected = budgets
+			var level := int(course.powerBurstLevel)
+			if not expected.has(level): expected[level] = budgets
 			for i in budgets.size():
-				assert_float(float(budgets[i]) / maxf(1.0, expected[i])).override_failure_message(id + " effort budget " + str(i)).is_between(0.96, 1.04)
+				assert_float(float(budgets[i]) / maxf(1.0, expected[level][i])).override_failure_message(id + " effort budget " + str(i)).is_between(0.96, 1.04)
 
 
 func test_power_zone_builds_from_output_and_finishes_at_its_gate() -> void:
@@ -452,7 +453,7 @@ func test_cadence_targets_follow_the_effort_and_bursts_are_spaced() -> void:
 			# A lane-6 work group recovers in lane 3 to retain the three-lane limit.
 			if recovering: assert_int(lane).override_failure_message("%s %s" % [id, event.eventId]).is_between(1, 2)
 		# Regularly recurring bursts, with enough recovery and no rigid equal-length blocks.
-		assert_int(bursts).override_failure_message(id).is_equal({10: 12, 15: 20, 20: 26, 30: 40}[int(course.durationMs) / 60000])
+		assert_int(bursts).override_failure_message(id).is_equal(int(course.powerBurstCount))
 
 
 

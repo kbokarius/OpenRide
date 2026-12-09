@@ -220,7 +220,16 @@ static func validate(course: Dictionary) -> Array[String]:
 					errors.append("Charge outside a work phase")
 		previous = event
 	if int(course.courseVersion) >= 15 and errors.is_empty():
-		errors.append_array(LaneSmashCatalog.validate_workout(course.events))
+		var level := 1
+		if int(course.courseVersion) >= 19:
+			if not _integer(course.get("powerBurstLevel")) or int(course.get("powerBurstLevel", -1)) not in range(3):
+				errors.append("Invalid Power Burst level")
+				return errors
+			level = int(course.powerBurstLevel)
+			var bursts: int = course.events.filter(func(e): return e.type == "burst").size()
+			if not _integer(course.get("powerBurstCount")) or int(course.get("powerBurstCount", -1)) != bursts or bursts != LaneSmashCatalog.burst_count(int(course.durationMs) / 60000, level):
+				errors.append("Invalid Power Burst count")
+		errors.append_array(LaneSmashCatalog.validate_workout(course.events, level))
 	return errors
 
 

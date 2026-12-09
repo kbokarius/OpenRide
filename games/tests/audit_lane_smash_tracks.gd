@@ -124,9 +124,9 @@ func _run() -> void:
 						if role == "work":
 							work_count += 1
 							work_lane = int(event.laneIndex)
-							_check(work_count <= 3, id + " more than three work sections without recovery")
+							_check(work_count <= (5 if int(course.get("powerBurstLevel", 1)) == 2 else 3), id + " too many work sections without recovery")
 						elif role == "recovery":
-							_check(work_count in [2, 3], id + " recovery missing its work group: " + str(work_count))
+							_check(work_count >= 2 and work_count <= (5 if int(course.get("powerBurstLevel", 1)) == 2 else 3), id + " recovery missing its work group: " + str(work_count))
 							_check(int(event.laneIndex) < work_lane and int(event.endMs) - int(event.startMs) >= 15000, id + " inadequate recovery")
 							work_count = 0
 							recovery_sections += 1
