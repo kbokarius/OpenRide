@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 func _locked(rpm: float, tier := "hard", lane := 2) -> NeonRules:
 	var rules := NeonRules.new()
 	# Pin the released build-35 contract; current pace behaviour has its own suite.
-	var course := NeonCourse.load_course("ls_10_01")
+	var course := preload("res://tests/fixtures/catalog_v14.gd").load_track("ls_10_01")
 	course.courseVersion = 15
 	course.generatorVersion = 12
 	assert_array(rules.configure(NeonCourse.for_difficulty(course, tier), tier, 150)).is_empty()

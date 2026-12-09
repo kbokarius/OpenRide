@@ -38,6 +38,7 @@ import dev.digitalducktape.openride.core.data.MIGRATION_5_6
 import dev.digitalducktape.openride.core.data.MIGRATION_6_7
 import dev.digitalducktape.openride.core.data.MIGRATION_8_9
 import dev.digitalducktape.openride.core.data.MIGRATION_9_10
+import dev.digitalducktape.openride.core.data.MIGRATION_10_11
 import dev.digitalducktape.openride.games.bridge.NeonRecords
 import dev.digitalducktape.openride.core.data.MIGRATION_7_8
 import dev.digitalducktape.openride.core.data.OpenRideDatabase
@@ -111,7 +112,7 @@ class AppContainer(private val applicationContext: Context) {
             applicationContext,
             OpenRideDatabase::class.java,
             OpenRideDatabase.DATABASE_NAME,
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11).build()
     }
 
     /** Rider avatar photos on disk (camera capture feature); paths live on [dev.digitalducktape.openride.core.data.Profile.avatarPhotoPath]. */

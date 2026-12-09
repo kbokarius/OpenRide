@@ -147,6 +147,7 @@ func configure(data: Dictionary, difficulty_id: String, watts: float) -> Array[S
 		hazard_states.append({"hit": false, "resolved": false, "penaltyUnits": 0})
 	base_units = 0
 	score_scale = CURRENT_SCORE_SCALE if int(course.courseVersion) >= 7 else 1
+	# Course 18 doubles authored bursts with unchanged scoring 16.
 	# Course version selects the rules: 17 raises bombs to the upper half (16),
 	# 16 scales bombs to work cadence (15),
 	# 15 adds fixed bombs/recovery (14), 14 adds committed presentation/pass rewards (13),

@@ -1,6 +1,6 @@
 # Current gameplay and presentation parameters
 
-Verified against revision-29 source; see the [build 36 installation record](../specs/lane-smash-v29.md#device-installation). This is a tuning reference; [Rules](RULES.md) explains behavior, [Presentation](PRESENTATION.md) explains the look/audio, and [Architecture](ARCHITECTURE.md) explains ownership and persistence.
+Verified against revision-30 source; see the [build 37 installation record](../specs/lane-smash-v30.md#device-installation). This is a tuning reference; [Rules](RULES.md) explains behavior, [Presentation](PRESENTATION.md) explains the look/audio, and [Architecture](ARCHITECTURE.md) explains ownership and persistence.
 
 ## Units and release state
 
@@ -8,8 +8,8 @@ Verified against revision-29 source; see the [build 36 installation record](../s
 - **Active seconds** are the ride clock. Stopping pedalling consumes them; a sensor interruption freezes them.
 - **Road seconds** are distance divided by the maximum rules speed, 60 km/h. One road-second is 16⅔ rules-metres, drawn as 50 world metres. At a constant cadence below 140 rpm, actual seconds = road seconds × 140 / rpm. At zero cadence the road does not advance. Section lengths and mine spacing use road time; attack timers and the final-minute cooldown use active time.
 - The model uses design units, multiplied by `LaneSmashBike.SCALE = 1.3`. These dimensions describe game geometry, not a real motorcycle specification.
-- Current source rules: course **17**, generator **14**, scoring **16**, envelope **1**. Bomb clearance uses the centre of the upper half of the adult Pedal Speed band (75% through it), halved for Kid. Course 16 retains scoring 15 and midpoint targets. Build 36 clears Android Lane Smash records once via Room 9→10; new scores/ghosts survive later updates. Course 15 retains scoring 14 and 90/75 rpm fixed paces. Course 14 retains scoring 13 and adaptive shots. Course 13 retains scoring 12. Course 12 retains scoring 11 and mine-free gaps; course 11 retains scoring 10; older saved snapshots and histories remain readable. Kid and all adult resistance bands are unchanged.
-- Installed signed APK: **36 / 1.2.0-lane-smash.29**, verified December 8, 2026 with cleared scores/ghosts and unchanged profile/workout data. See [validation and installation status](../specs/lane-smash-v29.md#device-installation).
+- Current source rules: course **18**, generator **15**, scoring **16**, envelope **1**. Bomb clearance uses the centre of the upper half of the adult Pedal Speed band (75% through it), halved for Kid. Course 16 retains scoring 15 and midpoint targets. Course 17 keeps its generator-14 layout. Build 37 performs a second explicitly requested one-time Android score/ghost reset via Room 10→11; later updates keep new records. Course 15 retains scoring 14 and 90/75 rpm fixed paces. Course 14 retains scoring 13 and adaptive shots. Course 13 retains scoring 12. Course 12 retains scoring 11 and mine-free gaps; course 11 retains scoring 10; older saved snapshots and histories remain readable. Kid and all adult resistance bands are unchanged.
+- Target signed APK: **37 / 1.2.0-lane-smash.30**. See [validation and installation status](../specs/lane-smash-v30.md#device-installation).
 
 ## Course generation and pacing
 
@@ -23,18 +23,20 @@ Source: [LaneSmashCatalog.gd](../../games/games/neon_vector/LaneSmashCatalog.gd)
 | Work lanes | Lanes 3–6, each visited once per complete shuffled four-block wave; no consecutive identical work lane at a wave boundary |
 | Maximum required lane jump | Three, including attack preparation, return and cooldown |
 | Collect / Pedal speed length | 10 road-seconds each; at least 10 actual seconds at the speed cap |
-| Power Burst length | Deterministic 5 / 6 / 7 road-second rotation; bursts in the second and third groups of each three-group rotation |
+| Power Burst count | 10 min: 12 (was 6); 15 min: 20 (was 10); 20 min: 26 (was 13); 30 min: 40 (was 20). Every named/random course uses these authored counts; encounters depend on travel and timed attacks/cooldown |
+| Power Burst separation | At least 2 road-seconds inside one same-lane work group, at most two bursts; at least 30 road-seconds between groups, including a full easier recovery. Saved course ≤17 keeps 30 seconds between every burst |
+| Power Burst length | Original burst retains its deterministic 5 / 6 / 7 road-second rotation; each added burst is 5 road-seconds. Two bursts in the second and third groups of each three-group rotation |
 | Ordinary block approach | 9 road-seconds before changing lanes |
 | Same-lane inter-section gap | 2 road-seconds |
 | Return after Incoming Fire | 6 / 7.5 / 9 road-seconds for a change of at most one / two / three lanes |
-| Work / recovery rotation | Two, two, then three work sections per group: Collect+Pedal speed; Pedal speed+Burst; Collect+Pedal speed+Burst. Seeded ordering varies Collect/Pedal speed |
+| Work / recovery rotation | Two, three, then three work sections: Collect+Pedal speed; Pedal speed+Burst+Burst; Burst+Collect+Burst. The first two sections swap by seed; each group ends in one full easier recovery |
 | Recovery | One 15-road-second Collect in lane 2 or 3 after each group, strictly below both neighboring work groups; no cadence requirement, gunfire or burst. 26.25 actual seconds at 80 rpm, 52.5 at 40 rpm, plus approach |
-| Work / recovery budgets | Group approach 9 s, intra-group gaps 2 s; then 9 s approach +15 s recovery. Up to 64 seeded valid lane orders select a balanced resistance exposure |
+| Work / recovery budgets | Group approach 9 s, intra-group gaps 2 s; then 9 s approach +15 s recovery. Up to 128 seeded valid lane orders balance both resistance exposure and Pedal Speed demand; early exit targets 1% and 1.5% respectively, otherwise the best candidate is retained |
 | Partial final authored cycle | Never emits a shortened or incomplete work/recovery cycle; runtime cooldown supplies the tail |
 | Cooldown | Requested at 60 active seconds remaining; finish an active section before changing lanes. An already-announced approach keeps its exact section type, cadence limits and full length before stepping down by at most three lanes. Then descend toward lane 1 with Collect-only cooldown sections and no mines or gunfire |
 | Boundary exception | The fixed ride finish can end a section; attack and cooldown handoffs no longer shorten an active section. Very slow/stopped riding can reduce the available cooldown time |
 | Road length | `minutes × 1,000 + 300` rules-metres; sufficient for the 140-rpm speed cap |
-| Latest full-course audit | Revision 29: 232 full rides / 72.5 simulated hours, every named track and 16 random seeds at both adult and Kid paces; eight extra speed traces; all six mappings. Zero failures or target-following mine hits. Adult Nightfall longest empty approach 19.4 s; Kid 38.2 s. Lane-visit caps in the audit are 80/160 actual seconds to accommodate three work sections; these are trace checks, not guarantees while stopped |
+| Latest full-course audit | Revision 30: 232 full rides / 72.5 simulated hours, every named track and 16 random seeds at both adult and Kid paces; eight extra speed traces; all six mappings. Zero failures or target-following mine hits. Adult Nightfall longest empty approach 19.4 s; Kid 38.2 s. Final traces encountered 880 adult /446 Kid bursts across their 116 full rides each. Lane-visit caps in the audit are 80/160 actual seconds to accommodate three work sections; these are trace checks, not guarantees while stopped |
 
 ## Resistance, cadence and guidance
 

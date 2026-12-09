@@ -187,6 +187,7 @@ static func validate(course: Dictionary) -> Array[String]:
 			if not attack.has_all(["laneIndex", "prepareMs"]): errors.append("Missing bomb lane or preparation window")
 	var previous: Dictionary = {}
 	var charge_end: int = -30000
+	var previous_charge: Dictionary = {}
 	for event: Dictionary in course.events:
 		if not previous.is_empty():
 			var gap := int(event.startMs) - int(previous.endMs)
@@ -201,9 +202,19 @@ static func validate(course: Dictionary) -> Array[String]:
 						errors.append("Unreachable lane transition before %s" % event.eventId)
 		if event.type in ["charge", "burst"]:
 			var minimum := 5000 if int(course.courseVersion) >= 11 else 6000 if int(course.courseVersion) >= 4 and event.type == "burst" else 8000
-			if int(event.startMs) - charge_end < 30000 or int(event.endMs) - int(event.startMs) not in range(minimum, 15001):
-				errors.append("Power section needs %d–15 s and 30 s recovery" % (minimum / 1000))
+			# New catalog pairs bursts only inside one same-lane work group. Its full
+			# easier recovery still separates groups; old snapshots keep 30 s spacing.
+			var paired: bool = (int(course.courseVersion) >= 18 and event.type == "burst"
+				and previous_charge.get("type", "") == "burst" and event.get("role", "") == "work"
+				and previous_charge.get("role", "") == "work"
+				and event.get("cycleIndex", -1) == previous_charge.get("cycleIndex", -2)
+				and event.laneIndex == previous_charge.laneIndex)
+			var recovery := LaneSmashCatalog.GAP_MIN_MS if paired else 30000
+			var maximum := 7000 if int(course.courseVersion) >= 18 else 15000
+			if int(event.startMs) - charge_end < recovery or int(event.endMs) - int(event.startMs) not in range(minimum, maximum + 1):
+				errors.append("Power section needs %d–%d s and %d s separation" % [minimum / 1000, maximum / 1000, recovery / 1000])
 			charge_end = int(event.endMs)
+			previous_charge = event
 			for phase: Dictionary in course.phases:
 				if phase.get("role", "work") != "work" and int(event.startMs) < int(phase.endMs) and int(event.endMs) > int(phase.startMs):
 					errors.append("Charge outside a work phase")

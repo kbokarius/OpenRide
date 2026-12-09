@@ -255,8 +255,9 @@ func test_power_zone_builds_from_output_and_finishes_at_its_gate() -> void:
 	var space := NeonSpace.new()
 	add_child(space)
 	rules.distance_units = roundi((int(event.startMs) + 2000) * NeonRules.MAX_SPEED_MPS * 1000)
-	rules.event_states[i].energyMilliJoules = 450000
-	rules.event_states[i].speedEnergyMicroJoules = 450000000
+	var half_energy_mj := roundi(150.0 * (int(event.endMs) - int(event.startMs)) / 2.0)
+	rules.event_states[i].energyMilliJoules = half_energy_mj
+	rules.event_states[i].speedEnergyMicroJoules = half_energy_mj * 1000
 	rules.latest.power = 300
 	space.update_view(rules, 1, int(event.laneIndex), -1, false, "")
 	var zone: Dictionary = space.sections.zones[event.eventId]
@@ -430,6 +431,7 @@ func test_cadence_targets_follow_the_effort_and_bursts_are_spaced() -> void:
 	for id: String in ["ls_10_01", "ls_15_13", "ls_20_07", "ls_30_25", LaneSmashCatalog.random_id(15, 4242)]:
 		var course := LaneSmashCatalog.load_track(id)
 		var last_burst_end := -100000
+		var last_burst_cycle := -1
 		var bursts := 0
 		for event: Dictionary in course.events:
 			var minute := int(event.startMs) / 60000
@@ -441,15 +443,16 @@ func test_cadence_targets_follow_the_effort_and_bursts_are_spaced() -> void:
 				assert_int(int(event.cadenceMin)).override_failure_message("%s %s" % [id, event.eventId]).is_equal(expected)
 				assert_int(int(event.cadenceMax)).is_equal(expected + 20)
 			if event.type == "burst":
-				# Never while recovering, and never closer together than the legs can repeat.
+				# Pairs stay inside one work group; full recovery separates groups.
 				assert_bool(recovering).override_failure_message("%s %s" % [id, event.eventId]).is_false()
-				assert_int(int(event.startMs) - last_burst_end).is_greater_equal(30000)
+				assert_int(int(event.startMs) - last_burst_end).is_greater_equal(2000 if event.cycleIndex == last_burst_cycle else 30000)
+				last_burst_cycle = int(event.cycleIndex)
 				last_burst_end = int(event.endMs)
 				bursts += 1
 			# A lane-6 work group recovers in lane 3 to retain the three-lane limit.
 			if recovering: assert_int(lane).override_failure_message("%s %s" % [id, event.eventId]).is_between(1, 2)
 		# Regularly recurring bursts, with enough recovery and no rigid equal-length blocks.
-		assert_int(bursts).override_failure_message(id).is_between(int(course.durationMs) / 100000, int(course.durationMs) / 75000)
+		assert_int(bursts).override_failure_message(id).is_equal({10: 12, 15: 20, 20: 26, 30: 40}[int(course.durationMs) / 60000])
 
 
 
@@ -467,7 +470,11 @@ func test_sections_have_clear_starts_and_ends_with_varied_gaps() -> void:
 			if not previous.is_empty() and int(previous.laneIndex) != int(event.laneIndex):
 				assert_int(gap).is_greater_equal(LaneSmashCatalog.transition_gap(absi(int(previous.laneIndex) - int(event.laneIndex))))
 			if not previous.is_empty() and int(previous.startMs) >= int(phase.startMs):
-				assert_str(str(event.type)).is_not_equal(str(previous.type))
+				if event.type == previous.type:
+					assert_str(event.type).is_equal("burst")
+					assert_str(event.role).is_equal("work")
+					assert_int(event.cycleIndex).is_equal(int(previous.cycleIndex))
+					assert_int(event.laneIndex).is_equal(int(previous.laneIndex))
 			previous = event
 		assert_int(gaps.size()).is_greater_equal(4)
 

@@ -7,6 +7,7 @@ var cadence_ticks := 0
 var simulated_ms := 0
 var recovery_sections := 0
 var replacement_attacks := 0
+var burst_sections := 0
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -64,6 +65,7 @@ func _run() -> void:
 			var work_lane := -1
 			var counted := {}
 			var attacks_counted := {}
+			var track_bursts := 0
 			for time in range(0, int(course.durationMs), 50):
 				var event := rules.current_event()
 				if not rules.barrage.active and not rules.barrage.completing_section and not event.is_empty():
@@ -115,6 +117,9 @@ func _run() -> void:
 				if active_section:
 					if not counted.has(event.eventId):
 						counted[event.eventId] = true
+						if event.type == "burst":
+							track_bursts += 1
+							burst_sections += 1
 						var role := str(event.get("role", ""))
 						if role == "work":
 							work_count += 1
@@ -159,7 +164,7 @@ func _run() -> void:
 				seen[kind] = true
 				lanes[lane] = true
 			_check(longest_quiet < 22000 * pace_factor, id + " approach exceeds cadence-adjusted time budget: " + str(longest_quiet))
-			if id.ends_with("_01"): print("NIGHTFALL ", minutes, "m longest_empty_ms=", longest_quiet)
+			if id.ends_with("_01"): print("NIGHTFALL ", minutes, "m longest_empty_ms=", longest_quiet, " encountered_bursts=", track_bursts)
 			_check(high_lane_ms == work_ms, id + " work outside lanes 3–6")
 			_check(rules.cooldown, id + " missing final-minute cooldown")
 			for index in rules.events.size():
@@ -188,5 +193,5 @@ func _run() -> void:
 		_check(absf(rules.road_distance() - minf(rpm, 140) / 140.0 * 30000.0) < 0.01, "30-minute speed/distance drift")
 		_check(rules._samples.size() <= 130 and rules._power.size() <= 100 and rules.ghost_trace.size() == 18000, "unbounded input/ghost buffer")
 		await process_frame
-	print("TRACK AUDIT ", "PASS" if failures.is_empty() else "FAIL", " full_tracks=", cases, " simulated_hours=", simulated_ms / 3600000.0, " speed_traces=4 difficulties=", tiers.size(), " guidance_changes=", guidance_changes, " cadence_ticks=", cadence_ticks, " recovery_sections=", recovery_sections, " replacement_attacks=", replacement_attacks, " failures=", failures)
+	print("TRACK AUDIT ", "PASS" if failures.is_empty() else "FAIL", " full_tracks=", cases, " simulated_hours=", simulated_ms / 3600000.0, " speed_traces=4 difficulties=", tiers.size(), " guidance_changes=", guidance_changes, " cadence_ticks=", cadence_ticks, " recovery_sections=", recovery_sections, " burst_sections=", burst_sections, " replacement_attacks=", replacement_attacks, " failures=", failures)
 	quit(0 if failures.is_empty() else 1)

@@ -8,7 +8,7 @@ import dev.digitalducktape.openride.core.content.ContentSourceDao
 
 @Database(
     entities = [Profile::class, Ride::class, RideSample::class, ContentSource::class, GameResult::class, NeonAttempt::class],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 abstract class OpenRideDatabase : RoomDatabase() {
@@ -157,6 +157,18 @@ val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {
  * empty-database restore from bringing the discarded scores back on this upgrade.
  */
 val MIGRATION_9_10 = object : androidx.room.migration.Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("DELETE FROM neon_attempts")
+        db.execSQL("DELETE FROM game_results WHERE gameId = 'neon_vector'")
+    }
+}
+
+/**
+ * A second explicit score reset requested for the doubled-burst catalog in build 37.
+ * Separate from 9→10 so riders who already installed build 36 reset exactly once again.
+ * Room commits this with version 11; subsequent opens/updates preserve new records.
+ */
+val MIGRATION_10_11 = object : androidx.room.migration.Migration(10, 11) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("DELETE FROM neon_attempts")
         db.execSQL("DELETE FROM game_results WHERE gameId = 'neon_vector'")

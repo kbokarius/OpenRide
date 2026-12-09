@@ -116,7 +116,7 @@ func test_fast_drop_outcome_is_render_rate_independent_and_sensor_pause_freezes_
 
 func test_saved_course_eleven_keeps_exact_final_minute_cooldown() -> void:
 	for rpm in [0, 60, 95, 140]:
-		var course := NeonCourse.load_course("ls_10_01")
+		var course := preload("res://tests/fixtures/catalog_v14.gd").load_track("ls_10_01")
 		course.courseVersion = 11
 		course.hazards = LaneSmashHazards.generate_dense(course.events)
 		course.barrages = []

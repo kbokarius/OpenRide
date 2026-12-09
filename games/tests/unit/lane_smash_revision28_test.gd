@@ -69,7 +69,7 @@ func test_entry_speed_does_not_change_distance_and_gauge_uses_the_locked_require
 
 
 func test_build35_replays_retain_their_original_fixed_paces_and_identity() -> void:
-	var current := NeonCourse.load_course("ls_20_01")
+	var current := preload("res://tests/fixtures/catalog_v14.gd").load_track("ls_20_01")
 	var saved := current.duplicate(true)
 	saved.courseVersion = 15
 	saved.generatorVersion = 12
@@ -84,7 +84,7 @@ func test_build35_replays_retain_their_original_fixed_paces_and_identity() -> vo
 
 
 func _midpoint_course(id: String) -> Dictionary:
-	var course := NeonCourse.load_course(id)
+	var course := preload("res://tests/fixtures/catalog_v14.gd").load_track(id)
 	course.courseVersion = 16
 	course.generatorVersion = 13
 	return course

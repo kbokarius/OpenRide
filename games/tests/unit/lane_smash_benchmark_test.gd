@@ -17,7 +17,8 @@ func after_test() -> void:
 
 
 func _rules(old := false, tier := "hard", id := "ls_20_05") -> NeonRules:
-	var course := NeonCourse.for_difficulty(NeonCourse.load_course(id), tier)
+	var source := preload("res://tests/fixtures/catalog_v14.gd").load_track(id) if old else NeonCourse.load_course(id)
+	var course := NeonCourse.for_difficulty(source, tier)
 	if old:
 		course.courseVersion = 12
 		course.generatorVersion = 9

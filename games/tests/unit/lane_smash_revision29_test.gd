@@ -21,7 +21,7 @@ func test_every_named_and_random_course_uses_the_work_cadence_proportion() -> vo
 		var ids: Array = LaneSmashCatalog.tracks(minutes).map(func(row): return row.id)
 		for seed_value in [7, 101, 9187, 2147483646]: ids.append(LaneSmashCatalog.random_id(minutes, seed_value))
 		for id: String in ids:
-			var course := NeonCourse.load_course(id)
+			var course := preload("res://tests/fixtures/catalog_v14.gd").load_track(id)
 			var cadence_targets := {}
 			for event: Dictionary in course.events:
 				if event.type == "hold" and event.get("role", "") == "work":
@@ -37,7 +37,7 @@ func test_every_named_and_random_course_uses_the_work_cadence_proportion() -> vo
 
 
 func test_same_pace_passes_a_heavy_lane_but_not_a_lighter_lane() -> void:
-	var course := NeonCourse.load_course("ls_20_01")
+	var course := preload("res://tests/fixtures/catalog_v14.gd").load_track("ls_20_01")
 	for tier: String in NeonRules.CURRENT_TIERS:
 		for lane in [2, 3, 4, 5]:
 			var rules := _lock(course, tier, lane)
@@ -53,7 +53,7 @@ func test_same_pace_passes_a_heavy_lane_but_not_a_lighter_lane() -> void:
 
 
 func test_entry_speed_does_not_change_distance_and_gauge_uses_the_locked_requirement() -> void:
-	var course := NeonCourse.load_course("ls_15_05")
+	var course := preload("res://tests/fixtures/catalog_v14.gd").load_track("ls_15_05")
 	for tier in ["extreme", "kid"]:
 		for lane in range(2, 6):
 			var distance := -1.0
@@ -69,7 +69,7 @@ func test_entry_speed_does_not_change_distance_and_gauge_uses_the_locked_require
 
 
 func test_build35_replays_retain_their_original_fixed_paces_and_identity() -> void:
-	var current := NeonCourse.load_course("ls_20_01")
+	var current := preload("res://tests/fixtures/catalog_v14.gd").load_track("ls_20_01")
 	var saved := current.duplicate(true)
 	saved.courseVersion = 15
 	saved.generatorVersion = 12
@@ -84,7 +84,7 @@ func test_build35_replays_retain_their_original_fixed_paces_and_identity() -> vo
 
 
 func test_saved_midpoint_rules_remain_replayable_without_reinterpreting_scores() -> void:
-	var current := NeonCourse.load_course("ls_20_01")
+	var current := preload("res://tests/fixtures/catalog_v14.gd").load_track("ls_20_01")
 	assert_int(current.courseVersion).is_equal(17)
 	assert_int(current.generatorVersion).is_equal(14)
 	var saved := current.duplicate(true)
