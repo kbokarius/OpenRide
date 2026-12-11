@@ -36,7 +36,7 @@ The right panel retains 120 px touch targets and 24 px gaps between buttons. Non
 
 ## Versions and persistence
 
-New layouts: **course 19 / generator 16 / scoring 16 / envelope 1**. Bomb targets, points, resistance ranges, sensor responsiveness, ghosts and speed-weighted burst scoring are unchanged. Saved generator-14 and generator-15 fixtures validate historical layouts separately. The existing Room 10→11 score reset remains pending on the owner's Bike; this change adds no further reset or database migration.
+New layouts: **course 19 / generator 16 / scoring 16 / envelope 1**. Bomb targets, points, resistance ranges, sensor responsiveness, ghosts and speed-weighted burst scoring are unchanged. Saved generator-14 and generator-15 fixtures validate historical layouts separately. The existing Room 10→11 score reset was applied on the owner's Bike with build 38 on December 10, 2026; this change adds no further reset or database migration.
 
 ## Validation and delivery
 
@@ -52,4 +52,12 @@ Signed **build 38 / 1.2.0-lane-smash.31**, package `dev.digitalducktape.openride
 - PCK SHA-256: `d11babc17e8c95aa5d29fa7e74f116db849a964f665433380ed4533ac49e2757`
 - Signing certificate SHA-256: `45820456eab35d1a56adbc29d2ef7f09369b94d41f101868f5bb354ac3903773` (matches installed app).
 
-The Peloton was last verified on build 36; wireless debugging needs a new pairing code because it rejected this laptop's certificate. No installation is claimed here.
+## Device installation — December 10, 2026
+
+Installed signed build **38 / 1.2.0-lane-smash.31** in place over Wi-Fi on the owner's Original Bike (PLTN_RB1VQ), upgrading directly from build 36. The previous debugging-certificate rejection was resolved by user-provided Android Wireless debugging pairing; no pairing code is retained in this repository. `adb install -r` returned Success, and MainActivity cold-started successfully. The same package UID (10005) and original first-install timestamp (November 13, 2026) were preserved.
+
+The physical selector displayed **Bike connected · ready**, with 20-minute counts **13 Standard /26 Boosted /52 Supercharged** and no previous records after the requested reset. Lane Smash was left open at the selector. No live ride was interrupted: the pre-install app showed the selector with “Nothing to save.” No app crash dialog was observed; the process remained alive and the captured startup logs contained no fatal exception, ANR, script or parse error.
+
+A private backup was copied before installation and the refreshed backup compared afterward. The single Lane Smash attempt/ghost and single legacy Lane Smash game result were cleared. **1 profile, 21 rides and 16,612 telemetry samples were byte-for-byte equivalent as decoded JSON objects** before/after. Room 10→11 performed the previously requested one-time reset; future updates retain newly earned scores. Existing audio and graphics preferences were not changed during installation. APK hash and signing certificate are the values above.
+
+Device screenshots, package receipts, startup logs and before/after backups are stored under the workspace's private artifact directory, outside Git. No new gameplay build was produced for this installation.

@@ -2,7 +2,7 @@
 
 Current source: revision 31. Each duration's 25 named tracks mixes **Standard 1× / Boosted 2× / Supercharged 4×** Power Burst density; random seeds choose one of the same levels. Track cards and the selected-track panel show the level and full-course count. Course 19 / generator 16 retains scoring 16, full sections, safe lane changes and full recoveries. See [counts, percentages and verification](../specs/lane-smash-v31.md).
 
-The existing requested score/history/ghost reset remains Room 10→11, applied once when upgrading the owner's Bike from build 36. Profiles, settings and workout telemetry remain; later starts/updates preserve new scores. Wireless installation is pending re-pairing. The measured V1 sensor callback path is unchanged.
+The existing requested score/history/ghost reset remains Room 10→11, applied once when upgrading the owner's Bike from build 36. Profiles, settings and workout telemetry remain; later starts/updates preserve new scores. Signed build 38 was installed over Wi-Fi on December 10, 2026 after re-pairing, and left at the sensor-ready selector. The reset was verified; the profile and all 21 rides /16,612 telemetry samples were preserved. The measured V1 sensor callback path is unchanged.
 
 This directory describes the current game. Versioned files under `docs/specs/` preserve past decisions and validation; they are historical when they disagree with this reference.
 
