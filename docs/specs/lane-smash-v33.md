@@ -1,6 +1,6 @@
 # Lane Smash revision 33 — number-only Power Burst display
 
-Date: 2026-12-11. Signed release target: **40 /1.2.0-lane-smash.33**.
+Date: 2026-12-11. Signed release: **40 /1.2.0-lane-smash.33**.
 
 ## Change
 
@@ -30,7 +30,7 @@ Course **20**, generator **16**, scoring **17**, envelope **1**, Room **11**. No
 
 ## Build and installation
 
-Signed **40 /1.2.0-lane-smash.33**, package `dev.digitalducktape.openride.neon`, real sensors, Auto graphics. Implementation push and in-place installation follow this verified artifact.
+Signed **40 /1.2.0-lane-smash.33**, package `dev.digitalducktape.openride.neon`, real sensors, Auto graphics. Implementation commit `ec3126717026e9e165c07e866656b46cb7a0780a` was pushed to `kbokarius/OpenRide`, branch `feat/lane-smash-visual-makeover`, before installation.
 
 | Artifact | Verification |
 | --- | --- |
@@ -39,4 +39,6 @@ Signed **40 /1.2.0-lane-smash.33**, package `dev.digitalducktape.openride.neon`,
 | Game pack SHA-256 | `0ddd6323d5e3ad4f40bcbc281bb693623a4b7dd4ee8d6171c5941af24a29a992` |
 | Signing certificate SHA-256 | `45820456eab35d1a56adbc29d2ef7f09369b94d41f101868f5bb354ac3903773` |
 
-Pre-install check: Peloton was at its idle track selector, with no active ride. A private backup was saved. Installation result and preservation checks follow below.
+Pre-install check: Peloton was at its idle track selector, with no active ride. A private backup was saved. Installed over paired Wi-Fi with `adb install -r` on **2026-12-11 at 09:12:30 Pacific**. Device reports build **40 /1.2.0-lane-smash.33**. UID 10005 and the original first-install time are unchanged.
+
+A fresh post-launch backup exported at 17:12:47 UTC exactly preserves all pre-install arrays: 1 profile, 21 rides, 16,612 samples, 0 legacy game-result rows and 1 completed Lane Smash attempt with its score/ghost. No reset ran. Startup logs show no fatal exception, native crash, ANR, script or parse error. Lane Smash was restarted and left open with **Bike connected · ready**; no ride was started for verification. Screenshots, backups, APK and logs remain local/private outside Git.
