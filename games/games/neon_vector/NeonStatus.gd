@@ -165,6 +165,8 @@ func refresh() -> void:
 		return
 	if active and event.type == "hold":
 		target.text = "%d–%d rpm · %s" % [event.cadenceMin, event.cadenceMax, "PEDAL FASTER" if rpm < event.cadenceMin else ("PEDAL SLOWER" if rpm > event.cadenceMax else "KEEP THIS SPEED")]
+	elif active and event.type == "burst" and rules.scoring_version >= 17:
+		target.text = "PEDAL FASTER" if direction == "STAY IN THIS LANE" else direction
 	elif active and event.type == "burst":
 		var joules := rules.burst_reward_joules(state)
 		if _power_event_id != event_id:
@@ -188,7 +190,9 @@ func refresh() -> void:
 		target.text = direction
 	# Lane numbers/ranges are already shown in the dock; don't repeat them here.
 	var fire := rules.gunfire()
-	if active and event.type == "hold" and not fire.is_empty():
+	if active and event.type == "burst" and rules.scoring_version >= 17:
+		detail.text = "Reach 100% to earn points · keep pushing for more"
+	elif active and event.type == "hold" and not fire.is_empty():
 		# Cadence sections are strafed: say plainly whether the rider is in the gap or in the fire.
 		if bool(fire.exposed):
 			detail.text = "Taking fire · −%d a hit" % NeonRules.GUN_HIT_POINTS

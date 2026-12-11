@@ -83,6 +83,7 @@ var _completion_up := Vector3.UP
 var _completion_kind := "cruise"
 var _danger := 0.0
 var music_levels := Vector4.ZERO  ## eased bass, mids, treble and kick, as sent to the 3D view
+var burst_gauge := LaneSmashBurstGauge.new()
 var bomb_gauge := LaneSmashBarrageGauge.new()
 var gauge := LaneSmashCadenceGauge.new()        ## the cadence gauge beside the bike
 var celebration := LaneSmashCelebration.new()   ## the burst of light when a power burst is finished
@@ -239,6 +240,7 @@ func update_view(delta: float) -> void:
 		var gauge_bounds := Rect2(MARGIN + 8.0, 340.0, HudTheme.W - 2.0 * MARGIN - 16.0, gauge_floor - 340.0)
 		gauge.update(delta, rules.cadence_target() if rules.pause_reason.is_empty() else {}, bike, gauge_bounds)
 		bomb_gauge.update(delta, LaneSmashBarrageGauge.read(rules), bike, gauge_bounds)
+		burst_gauge.update(delta, rules.burst_target(), bike, gauge_bounds)
 		_danger = maxf(0.0, _danger - delta * 2.6)
 		_lens.set_shader_parameter("danger", 0.0 if reduced_motion else _danger)
 		_lens.set_shader_parameter("beat", beat * 0.5)
@@ -273,6 +275,7 @@ func _draw() -> void:
 	_dock(accent)
 	# One local gauge at a time; let the outgoing panel finish its short fade.
 	if bomb_gauge.alpha > 0.001: bomb_gauge.paint(self, _caps, _digits, _look)
+	elif burst_gauge.alpha > 0.001: burst_gauge.paint(self, _caps, _digits, _look, reduced_motion)
 	else: gauge.paint(self, _caps, _digits, _look)
 	steering.paint(self, _caps, _look, reduced_motion)
 	_popup()
@@ -372,6 +375,8 @@ func _update_completions(delta: float) -> void:
 		var event: Dictionary = rules.events[_completion_cursor]
 		var points := int(rules.event_states[_completion_cursor].scoreUnits) / NeonRules.UNIT
 		_completion_cursor += 1
+		if rules.scoring_version >= 17 and event.type == "burst" and not rules.event_states[_completion_cursor - 1].get("skipped", false) and not rules.barrage.active:
+			burst_gauge.complete(rules.burst_readout(event, rules.event_states[_completion_cursor - 1]))
 		if points <= 0 or rules.barrage.active or rules.event_states[_completion_cursor - 1].get("skipped", false): continue
 		_completion_kind = str(event.type)
 		_completion_text = "+%s" % HudTheme.grouped(points)
@@ -380,7 +385,7 @@ func _update_completions(delta: float) -> void:
 			# A finished power burst gets the big celebration instead of the small number.
 			var state: Dictionary = rules.event_states[_completion_cursor - 1]
 			var reference := int(state.get("possibleBaseUnits", 0))
-			celebration.start(points, float(state.scoreUnits) / reference if reference > 0 else 1.0)
+			celebration.start(points, rules.burst_percentage(event, state) / 100.0 if rules.scoring_version >= 17 else (float(state.scoreUnits) / reference if reference > 0 else 1.0))
 			_completion_age = 10.0
 		section_finished.emit(_completion_kind)
 		completed_sections[_completion_kind] = int(completed_sections.get(_completion_kind, 0)) + 1

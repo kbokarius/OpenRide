@@ -1,7 +1,7 @@
 class_name LaneSmashCatalog
 extends RefCounted
 ## Generator v16 staggers Standard, Boosted and Supercharged burst densities.
-## Course v19 keeps scoring 16; saved snapshots retain their original layout.
+## Course v20 uses thresholded burst scoring 17; layouts remain generator 16.
 const LENGTHS := [10, 15, 20, 30]
 const NAMES := ["Nightfall", "Vector Run", "Cold Circuit", "Apex Protocol", "Iron Horizon", "Deep Current", "Solar Array", "Black Meridian", "Velocity", "Carbon Ridge", "Arc Reactor", "Zero Gravity", "Afterburn", "Steel Pulse", "Blue Shift", "Outer Ring", "Ion Storm", "Altitude", "Dark Matter", "Redline", "Titan", "Slipstream", "Overdrive", "Summit Relay", "Event Horizon"]
 const BURST_MULTIPLIERS := [1, 2, 4]
@@ -99,7 +99,7 @@ static func generate(minutes: int, seed_value: int, index: int, id: String, rand
 		begin = end
 	if begin < duration:
 		phases.append({"name": "Cool down", "role": "cooldown", "startMs": begin, "endMs": duration})
-	return {"schemaVersion": 1, "courseVersion": 19, "generatorVersion": 16,
+	return {"schemaVersion": 1, "courseVersion": 20, "generatorVersion": 16,
 		"powerBurstLevel": level, "powerBurstCount": burst_count(minutes, level), "courseId": id,
 		"title": "Random / %06d" % (seed_value % 1000000) if random_track else NAMES[index],
 		"family": "random" if random_track else "catalog", "durationMs": minutes * 60000,

@@ -1,6 +1,6 @@
 # Lane Smash — living technical reference
 
-Current source: revision 31. Each duration's 25 named tracks mixes **Standard 1× / Boosted 2× / Supercharged 4×** Power Burst density; random seeds choose one of the same levels. Track cards and the selected-track panel show the level and full-course count. Course 19 / generator 16 retains scoring 16, full sections, safe lane changes and full recoveries. See [counts, percentages and verification](../specs/lane-smash-v31.md).
+Current source: revision 32, course 20 / generator 16 / scoring 17. Power Burst charge accumulates beside the bike, unlocks points at 100% and pays proportionally beyond that. The count eases upward, changes color with charge and pops on a successful finish; unsuccessful finishes turn red without popping. All three burst densities and their per-track counts remain unchanged. See [calibration, animations and verification](../specs/lane-smash-v32.md).
 
 The existing requested score/history/ghost reset remains Room 10→11, applied once when upgrading the owner's Bike from build 36. Profiles, settings and workout telemetry remain; later starts/updates preserve new scores. Signed build 38 was installed over Wi-Fi on December 10, 2026 after re-pairing, and left at the sensor-ready selector. The reset was verified; the profile and all 21 rides /16,612 telemetry samples were preserved. The measured V1 sensor callback path is unchanged.
 
@@ -15,6 +15,7 @@ This directory describes the current game. Versioned files under `docs/specs/` p
 | [Player and installation guide](../LANE_SMASH.md) | Visible controls and installation |
 | [Ghost finish assessment](GHOST_FINISH_ASSESSMENT.md) | Recorded late-ride stop, complete trace verification, and separate replay endpoint hardening opportunities |
 | [Ghost playback hardening](../specs/lane-smash-ghost-hardening.md) | Coverage checks, half-second fades, honest endpoint messages and regression coverage |
+| [Revision 32](../specs/lane-smash-v32.md) | Thresholded burst charge, proportional points, animated beside-bike percentage and build 39 |
 | [Revision 31](../specs/lane-smash-v31.md) | Three burst densities, per-track count labels, section percentages and validation |
 | [Revision 30](../specs/lane-smash-v30.md) | Doubled burst catalog, protected recovery, second one-time reset and build 37 verification |
 | [Revision 29](../specs/lane-smash-v29.md) | Upper-half bomb targets, one-time score reset, build 36 and installation verification |

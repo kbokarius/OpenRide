@@ -31,6 +31,10 @@ One theme (`LaneSmashMenuTheme`) styles the selector, settings, ride HUD, intro 
 
 **Settings & history.** Audio: Music On/Off, the track picker and seek slider, Sound effects On/Off. Ride: Best-ride ghost, Background motion, Graphics. Then the latest 50 rides.
 
+**Power Burst gauge (revision 32).** A 280 ×300 dark-glass panel shares the cadence/bomb anchor beside the motorcycle. Preview begins within 900 active ms of the committed burst. Large tabular digits ease upward at 14/s; the count and small three-segment bar blend from cyan through mint at 100%, amber at 200%, violet at 300% and pale at 500%. The digits remain uncapped. Below threshold it says REACH 100% and 0 POINTS; after unlocking it says KEEP PUSHING with authoritative earned points. Wrong-lane riding says FOLLOW THE LANE. The floor's charge reads the same percentage.
+
+At the final gate, the number settles to the exact final integer over 0.18 seconds. A successful result then enlarges briefly by 8–18%, sends out a restrained arc and holds with BURST COMPLETE and earned points; the existing track celebration recaps the same score. An unsuccessful result turns red, says UNDER 100% /0 POINTS and never plays a successful number pop or celebration. Both hold for 1.35 seconds then fade. Reduced motion keeps counting and color but disables zoom and arc. Sensor interruptions suppress the live gauge. Rendering never changes charge or awards points.
+
 **Cadence gauge** (`LaneSmashCadenceGauge`). From an estimated 1.2 active seconds before the currently approached cadence section until it ends, a panel floats beside the motorcycle, on the side away from the middle of the road so it never covers the lane ahead: a vertical track from the section's lowest rpm (bottom) to its highest (top) with both numbers, a bright band across the middle for the sweet spot, a marker where the rider's cadence is, the measured rpm in large digits beside the marker, and one word underneath. Mint means in range, white-hot means in the sweet spot, red means out of range.
 
 | State | Word | When |

@@ -2,7 +2,7 @@
 
 This personal fork opens directly into **Lane Smash**, a resistance-controlled cycling game with 100 named tracks, seeded random rides, best-ride ghosts, and reactive 3D scenery. Other games and the original workout/profile controls are unavailable.
 
-Start with the [Lane Smash guide](docs/LANE_SMASH.md), [structured architecture and rules](docs/lane-smash/README.md), [current specification and validation](docs/specs/lane-smash-v31.md), and [verified Original Bike installation/sensor measurements](docs/specs/lane-smash-v26.md#device-installation-and-measured-delivery). Revision 31 staggers Standard, Boosted and Supercharged Power Burst counts across the named/random catalog and shows counts on track cards. The previously requested one-time score reset (Room 10→11) remains included. See the current specification for validation and installation status.
+Start with the [Lane Smash guide](docs/LANE_SMASH.md), [structured architecture and rules](docs/lane-smash/README.md), and [current specification and validation](docs/specs/lane-smash-v32.md). Revision 32 adds animated Power Burst percentages beside the motorcycle: reach 100% to unlock points, then earn proportionally more with no percentage cap. Successful finishes pop in their earned color; under-100% finishes turn red with zero points. Standard, Boosted and Supercharged track layouts remain intact. This update preserves existing scores and ghosts; see the specification for build and installation status.
 
 ---
 

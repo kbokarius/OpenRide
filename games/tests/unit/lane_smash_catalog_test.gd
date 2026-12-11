@@ -259,11 +259,12 @@ func test_power_zone_builds_from_output_and_finishes_at_its_gate() -> void:
 	var half_energy_mj := roundi(150.0 * (int(event.endMs) - int(event.startMs)) / 2.0)
 	rules.event_states[i].energyMilliJoules = half_energy_mj
 	rules.event_states[i].speedEnergyMicroJoules = half_energy_mj * 1000
+	rules.event_states[i].burstWorkUnits = rules.burst_goal_work(event) / 2
 	rules.latest.power = 300
 	space.update_view(rules, 1, int(event.laneIndex), -1, false, "")
 	var zone: Dictionary = space.sections.zones[event.eventId]
 	assert_float(float(zone.charge)).is_equal_approx(0.5, 0.001)
-	assert_float(float(zone.intensity)).is_greater(1.9)
+	assert_float(float(zone.intensity)).is_equal_approx(0.5, 0.002)
 	assert_bool(zone.hit).is_false()
 	var vertices: PackedVector3Array = zone.root.get_child(0).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var anchor := vertices[0]

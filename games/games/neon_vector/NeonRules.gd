@@ -11,7 +11,7 @@ const TIERS := {"kid": 0, "light": 15, "moderate": 20, "hard": 25, "challenging"
 	"beginner": 20, "intermediate": 24, "advanced": 30, "expert": 34}
 const LANE_STEP := 7.0
 const KID_LANE_STEP := LANE_STEP * 0.5
-const SCORING_VERSION := 16
+const SCORING_VERSION := 17
 const LANE_SETTLE_MS := 100
 const CURRENT_SCORE_SCALE := 18
 ## Machine-gun fire over cadence sections (scoring version 7). Attackers strafe the road ahead
@@ -24,6 +24,8 @@ const GUN_HIT_POINTS := 60        ## whole points lost per round; the score neve
 const GUN_MAX_HITS := 15          ## rounds that can land in one section, so a stop cannot drain a ride
 const CADENCE_PREVIEW_MS := 1200  ## active-time estimate, shared by the gauge and gunner
 const BURST_REFERENCE_RPM := 90.0
+const BURST_KID_POWER_FACTOR := 0.1
+const BURST_KID_RPM := 45.0
 const BURST_SPEED_PRECISION := 1000  ## integer weighted milliseconds / microjoules
 ## The cadence sweet spot (scoring version 8). Riding within this many rpm of the middle of a
 ## cadence section's band earns a bonus on top of the section's points, as a share of them.
@@ -147,7 +149,7 @@ func configure(data: Dictionary, difficulty_id: String, watts: float) -> Array[S
 		hazard_states.append({"hit": false, "resolved": false, "penaltyUnits": 0})
 	base_units = 0
 	score_scale = CURRENT_SCORE_SCALE if int(course.courseVersion) >= 7 else 1
-	# Course 18 doubles authored bursts with unchanged scoring 16.
+	# Course 20 adds thresholded burst percentages (17); courses 17–19 keep scoring 16.
 	# Course version selects the rules: 17 raises bombs to the upper half (16),
 	# 16 scales bombs to work cadence (15),
 	# 15 adds fixed bombs/recovery (14), 14 adds committed presentation/pass rewards (13),
@@ -159,7 +161,8 @@ func configure(data: Dictionary, difficulty_id: String, watts: float) -> Array[S
 	# fire (7), 7 the 18x scale (6); older snapshots keep the rules they were ridden under.
 	var version := int(course.courseVersion)
 	if distance_based:
-		scoring_version = SCORING_VERSION if version >= 17 else (15 if version == 16 else (14 if version == 15 else (13 if version == 14 else (12 if version == 13 else (11 if version == 12 else (10 if version == 11 else (9 if version == 10 else (8 if version == 9 else (7 if version == 8 else (6 if version == 7 else (5 if version >= 6 else (4 if version >= 5 else 3))))))))))))
+		scoring_version = 16 if version >= 17 else (15 if version == 16 else (14 if version == 15 else (13 if version == 14 else (12 if version == 13 else (11 if version == 12 else (10 if version == 11 else (9 if version == 10 else (8 if version == 9 else (7 if version == 8 else (6 if version == 7 else (5 if version >= 6 else (4 if version >= 5 else 3))))))))))))
+		if version >= 20: scoring_version = SCORING_VERSION
 	else:
 		scoring_version = 1 if version == 1 else 2
 	max_barrage_bonus_units = 0
@@ -191,6 +194,7 @@ func configure(data: Dictionary, difficulty_id: String, watts: float) -> Array[S
 			state.merge({"sweetTravelUnits": 0, "bonusUnits": 0})
 		if scoring_version >= 11 and event.type == "burst":
 			state.merge({"speedEnergyMicroJoules": 0, "burstSpeedMilliMs": 0, "possibleBurstSpeedMilliMs": 0})
+		if scoring_version >= 17 and event.type == "burst": state["burstWorkUnits"] = 0
 		event_states.append(state)
 	_configured = true
 	return errors
@@ -300,6 +304,10 @@ func _tick() -> void:
 		travel_step = floori(exact_travel)
 		_distance_remainder = exact_travel - travel_step
 		distance_units += travel_step
+	# Score the final spatial contact before cooldown/recovery handoffs can advance
+	# or replace the ordinary cursor. Attacks never earn ordinary burst charge.
+	if scoring_version >= 17 and not barrage.active and not barrage.completing_section:
+		_apply_burst_travel(travel_step, rpm)
 	if scoring_version >= 9 and not cooldown and elapsed_ms + TICK >= int(course.durationMs) - 60000:
 		var event := current_event()
 		var playing := not event.is_empty() and road_time_ms() >= int(event.startMs) and road_time_ms() < int(event.endMs)
@@ -348,6 +356,7 @@ func _tick() -> void:
 	if position_ms < int(event.startMs):
 		return
 	var state: Dictionary = event_states[_event_cursor]
+	if scoring_version >= 17 and event.type == "burst": return # exact overlap already scored
 	if distance_based:
 		state.possibleTravelUnits += travel_step
 		state.possibleMs += TICK
@@ -574,6 +583,87 @@ func _distance_credit(base: int, travel: int, length: int) -> int:
 ## 90 rpm retains the previous energy reward. Actual joules are also retained separately.
 static func burst_speed_tick(rpm: float) -> int:
 	return roundi(TICK * BURST_SPEED_PRECISION * pow(clampf(rpm, 0.0, MAX_CADENCE) / BURST_REFERENCE_RPM, 2.0))
+
+
+## Fixed work target, independent of entry pace, missed lanes and elapsed time. At
+## constant input a full section reads 100 * (W/reference W) * (rpm/reference rpm).
+## Adult baseline: 150 W at 90 rpm. Kid: 15 W at 45 rpm at the default reference.
+func burst_goal_work(event: Dictionary) -> int:
+	var length_units := roundi(int(event.endMs) * MAX_SPEED_MPS * 1000) - roundi(int(event.startMs) * MAX_SPEED_MPS * 1000)
+	var watts := reference_power * (BURST_KID_POWER_FACTOR if tier == "kid" else 1.0)
+	var rpm := BURST_KID_RPM if tier == "kid" else BURST_REFERENCE_RPM
+	return maxi(1, roundi(watts * rpm * BURST_SPEED_PRECISION * length_units))
+
+
+func burst_base_units(event: Dictionary) -> int:
+	# Same 18 points /5 speed-weighted joules as historical scoring once unlocked.
+	var joules := float(burst_goal_work(event)) * MAX_CADENCE / (MAX_SPEED_MPS * BURST_REFERENCE_RPM * BURST_REFERENCE_RPM * BURST_SPEED_PRECISION * 1000000.0)
+	return floori(joules * UNIT / 5.0 * score_scale)
+
+
+func burst_percentage(event: Dictionary, state: Dictionary) -> float:
+	if scoring_version >= 17:
+		return float(state.get("burstWorkUnits", 0)) / burst_goal_work(event) * 100.0
+	return burst_reward_joules(state) / maxf(1.0, reference_power * (int(event.endMs) - int(event.startMs)) / 1000.0) * 100.0
+
+
+func burst_readout(event: Dictionary, state: Dictionary) -> Dictionary:
+	return {"eventId": str(event.eventId), "percent": burst_percentage(event, state),
+		"unlocked": int(state.get("burstWorkUnits", 0)) >= burst_goal_work(event),
+		"points": int(state.scoreUnits) / UNIT, "active": true,
+		"inLane": settled_lane == int(event.laneIndex), "completed": false}
+
+
+func burst_target() -> Dictionary:
+	if not _configured or scoring_version < 17 or not pause_reason.is_empty() or barrage.active or barrage.completing_section: return {}
+	if _event_cursor >= events.size(): return {}
+	var event: Dictionary = events[_event_cursor]
+	if event.type != "burst" or road_time_ms() >= int(event.endMs): return {}
+	var left := maxi(0, int(event.startMs) - road_time_ms())
+	if left > 0 and (speed_kph <= 0.0 or left / maxf(0.001, speed_kph / 60.0) > 900.0): return {}
+	var result := burst_readout(event, event_states[_event_cursor])
+	result.active = left == 0
+	return result
+
+
+## Clip both boundary ticks to the actual spatial section. This avoids 99.99% misses
+## at precisely the reference effort, and counts the final wheel/gate contact once.
+## Integer W * milli-rpm * micrometres is bounded for validated 5–7s course-20 bursts.
+func _apply_burst_travel(travel_step: int, rpm: float) -> void:
+	if travel_step <= 0: return
+	var before := distance_units - travel_step
+	var index := _event_cursor
+	while index < events.size() and roundi(int(events[index].endMs) * MAX_SPEED_MPS * 1000) <= before: index += 1
+	if index >= events.size(): return
+	var event: Dictionary = events[index]
+	if event.type != "burst" or event_states[index].get("skipped", false): return
+	var start := roundi(int(event.startMs) * MAX_SPEED_MPS * 1000)
+	var end := roundi(int(event.endMs) * MAX_SPEED_MPS * 1000)
+	var covered := maxi(0, mini(distance_units, end) - maxi(before, start))
+	if covered <= 0: return
+	var state: Dictionary = event_states[index]
+	var full_base := burst_base_units(event)
+	state.possibleTravelUnits += covered
+	state.possibleMs += roundi(TICK * float(covered) / travel_step)
+	var possible := _distance_credit(full_base, int(state.possibleTravelUnits), end - start)
+	max_base_units += possible - int(state.possibleBaseUnits)
+	state.possibleBaseUnits = possible
+	max_units = max_base_units + max_barrage_bonus_units
+	if settled_lane != int(event.laneIndex) or rpm < 20: return
+	var old_score := int(state.scoreUnits)
+	var old_base := int(state.baseUnits)
+	state.choice = 0
+	state.validTravelUnits += covered
+	state.validMs += roundi(TICK * float(covered) / travel_step)
+	var watts := roundi(float(latest.power))
+	state.energyMilliJoules += roundi(watts * TICK * float(covered) / travel_step)
+	state.burstWorkUnits += watts * roundi(clampf(rpm, 0, MAX_CADENCE) * BURST_SPEED_PRECISION) * covered
+	state.speedEnergyMicroJoules = floori(float(state.burstWorkUnits) * MAX_CADENCE / (MAX_SPEED_MPS * BURST_REFERENCE_RPM * BURST_REFERENCE_RPM * BURST_SPEED_PRECISION))
+	if int(state.burstWorkUnits) >= burst_goal_work(event):
+		state.scoreUnits = floori(float(state.burstWorkUnits) / burst_goal_work(event) * full_base)
+		state.baseUnits = _distance_credit(full_base, int(state.validTravelUnits), end - start)
+	score_units += int(state.scoreUnits) - old_score
+	base_units += int(state.baseUnits) - old_base
 
 
 func burst_reward_joules(state: Dictionary) -> float:
