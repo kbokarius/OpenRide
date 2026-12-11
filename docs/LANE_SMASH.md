@@ -1,6 +1,6 @@
 # Lane Smash
 
-Current update: [revision 32 / build 39](specs/lane-smash-v32.md) adds Power Burst percentages beside the motorcycle. Reach **100%** to earn any points; **300% pays three times** the same section's 100% reward. Digits count up smoothly and shift from cyan to green, gold and violet. Successful finishes pop; under-100% finishes turn red with zero points. Standard, Boosted and Supercharged tracks retain their layouts and counts. Kid uses a gentler charge baseline. This update preserves scores and ghosts.
+Current update: [revision 33 / build 40](specs/lane-smash-v33.md) shows just the animated Power Burst percentage beside the motorcycle, with no bar or ceiling at 300%, 600% or beyond. Reach **100%** to earn any points; **300% pays three times** the same section's 100% reward. Digits count up smoothly and shift from cyan to green, gold, violet and brighter colors at 450–900%. Successful finishes pop; under-100% finishes turn red with zero points. Standard, Boosted and Supercharged tracks retain their layouts and counts. Kid uses a gentler charge baseline. This update preserves scores and ghosts.
 
 
 A resistance-controlled 3D cycling game built inside OpenRide. Original code, graphics, courses and optional electronic music; no Peloton subscription or network connection is needed by the game. Lane Smash is the only available experience. The app opens directly into its track selector while preserving the installed package and saved rides.

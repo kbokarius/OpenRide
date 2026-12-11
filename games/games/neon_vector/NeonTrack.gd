@@ -275,7 +275,7 @@ func _draw() -> void:
 	_dock(accent)
 	# One local gauge at a time; let the outgoing panel finish its short fade.
 	if bomb_gauge.alpha > 0.001: bomb_gauge.paint(self, _caps, _digits, _look)
-	elif burst_gauge.alpha > 0.001: burst_gauge.paint(self, _caps, _digits, _look, reduced_motion)
+	elif burst_gauge.alpha > 0.001: burst_gauge.paint(self, _digits, reduced_motion)
 	else: gauge.paint(self, _caps, _digits, _look)
 	steering.paint(self, _caps, _look, reduced_motion)
 	_popup()

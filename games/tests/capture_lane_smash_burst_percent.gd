@@ -36,7 +36,7 @@ func _run() -> void:
 	var status: Node = load("res://games/neon_vector/NeonStatus.gd").new()
 	hud.add_widget(status)
 	status.set_process(false)
-	for watts in [90, 450]:
+	for watts in [90, 450, 900, 1350]:
 		var track: Node = load("res://games/neon_vector/NeonTrack.gd").new()
 		root.add_child(track)
 		root.move_child(track, hud.get_index())
@@ -78,16 +78,16 @@ func _run() -> void:
 			var percent := rules.burst_percentage(event, rules.event_states[index])
 			if int(event.endMs) <= rules.road_time_ms(): finished_frames += 1
 			var name := ""
-			if watts == 450:
-				for threshold in [50, 100, 200, 280]:
+			if watts == 1350:
+				for threshold in [50, 100, 200, 280, 550, 650, 850]:
 					if percent >= threshold and not snapshots.has(threshold):
 						snapshots[threshold] = true
 						name = "charge-%d" % threshold
-			if finished_frames == 12: name = "success-300" if watts == 450 else "failed-60"
+			if finished_frames == 12: name = "failed-60" if watts == 90 else "success-%d" % roundi(percent)
 			if not name.is_empty(): root.get_texture().get_image().save_png(out.path_join(name + ".png"))
 			if finished_frames >= 50: break
 		assert(track.burst_gauge.failed() == (watts == 90))
-		assert(track.celebration.points > 0 if watts == 450 else not track.celebration.active())
+		assert(track.celebration.points > 0 if watts >= 450 else not track.celebration.active())
 		print("BURST VISUAL ", watts, "W final=", rules.burst_percentage(event, rules.event_states[index]), "% points=", int(rules.event_states[index].scoreUnits) / NeonRules.UNIT)
 		track.queue_free()
 		await process_frame
@@ -95,7 +95,7 @@ func _run() -> void:
 	DirAccess.remove_absolute(options.path)
 	await process_frame
 	await process_frame
-	print("BURST VISUAL PASS: failed and successful completions; live percentage, color and pop captured")
+	print("BURST VISUAL PASS: 60/300/600/900% finishes; number-only charge, color and pop captured")
 	quit()
 
 func _sample(rules: NeonRules, watts: int) -> void:

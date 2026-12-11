@@ -81,10 +81,10 @@ func test_gauge_counts_smoothly_colors_up_and_only_success_pops() -> void:
 	gauge.update(2.0, {}, bike, box)
 	live = {"eventId": "two", "percent": 280.0, "points": 5000, "unlocked": true, "active": true, "inLane": true, "completed": false}
 	gauge.update(0, live, bike, box)
-	live.percent = 300.0
+	live.percent = 900.0
 	gauge.complete(live)
 	gauge.update(0.3, {}, bike, box)
-	assert_int(gauge.displayed_percent()).is_equal(300)
+	assert_int(gauge.displayed_percent()).is_equal(900)
 	assert_bool(gauge.failed()).is_false()
 	assert_float(gauge.pop_scale()).is_greater(1.0)
 	assert_float(gauge.pop_scale(true)).is_equal(1.0)

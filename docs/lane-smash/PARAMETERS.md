@@ -1,6 +1,6 @@
 # Current gameplay and presentation parameters
 
-Verified against revision-32 source; see [build 39 verification and installation](../specs/lane-smash-v32.md). This is a tuning reference; [Rules](RULES.md) explains behavior, [Presentation](PRESENTATION.md) explains the look/audio, and [Architecture](ARCHITECTURE.md) explains ownership and persistence.
+Verified against revision-33 source; see [build 40 verification and installation](../specs/lane-smash-v33.md). This is a tuning reference; [Rules](RULES.md) explains behavior, [Presentation](PRESENTATION.md) explains the look/audio, and [Architecture](ARCHITECTURE.md) explains ownership and persistence.
 
 ## Units and release state
 
@@ -9,7 +9,7 @@ Verified against revision-32 source; see [build 39 verification and installation
 - **Road seconds** are distance divided by the maximum rules speed, 60 km/h. One road-second is 16⅔ rules-metres, drawn as 50 world metres. At a constant cadence below 140 rpm, actual seconds = road seconds × 140 / rpm. At zero cadence the road does not advance. Section lengths and mine spacing use road time; attack timers and the final-minute cooldown use active time.
 - The model uses design units, multiplied by `LaneSmashBike.SCALE = 1.3`. These dimensions describe game geometry, not a real motorcycle specification.
 - Current source rules: course **20**, generator **16**, scoring **17**, envelope **1**. Bomb clearance uses the centre of the upper half of the adult Pedal Speed band (75% through it), halved for Kid. Course 16 retains scoring 15 and midpoint targets. Course 17 keeps its generator-14 layout. Build 37 performs a second explicitly requested one-time Android score/ghost reset via Room 10→11; later updates keep new records. Course 15 retains scoring 14 and 90/75 rpm fixed paces. Course 14 retains scoring 13 and adaptive shots. Course 13 retains scoring 12. Course 12 retains scoring 11 and mine-free gaps; course 11 retains scoring 10; older saved snapshots and histories remain readable. Kid and all adult resistance bands are unchanged.
-- Target signed APK: **39 / 1.2.0-lane-smash.32**. See [validation and installation status](../specs/lane-smash-v32.md).
+- Target signed APK: **40 / 1.2.0-lane-smash.33**. See [validation and installation status](../specs/lane-smash-v33.md).
 
 ## Course generation and pacing
 
@@ -158,8 +158,8 @@ Source: [PointRollup.gd](../../games/framework/ui/PointRollup.gd), [Hud.gd](../.
 | Burst baseline | Adult 150 W at 90 rpm; Kid 15 W at 45 rpm. Internal fixed defaults, not a user FTP setting |
 | Burst goal / precision | Integer W × milli-rpm × micrometres; goal uses exact rounded start/end positions. Each boundary tick is clipped before cooldown or attack handoffs |
 | Burst points / stars | Above threshold retains 18 points per five speed-weighted joules. Below threshold zero star credit; once unlocked, star credit reflects valid target-lane distance, capped at the 100% base. Surplus output cannot replace missed lane credit |
-| Burst percentage HUD | 280 ×300 stage-pixel panel; same bounded beside-bike anchor as cadence/bombs, 132 px bike clearance. Preview ≤900 active ms; rise follows at 14/s; final settles in 0.18 s; result held 1.35 s, then fades |
-| Burst colors / finish | Cyan `#69d8ff` at 0 → mint `#7aefc5` at 100 → amber `#ffd479` at 200 → violet `#ed91ff` at 300 → pale `#fff1ff` at 500+. Success zoom grows from 8% to 18%, plus expanding arc. Under 100 ends red with no success pop; Reduced motion disables zoom/arc |
+| Burst percentage HUD | Number-only display, 280 ×180 stage-pixel placement bounds; rounded translucent dark backing (76% opacity, 28 px corners, 1 px tinted border); no bar, ticks or secondary text; same bounded beside-bike anchor as cadence/bombs, 132 px bike clearance. Preview ≤900 active ms; rise follows at 14/s; final settles in 0.18 s; result held 1.35 s, then fades |
+| Burst colors / finish | Cyan `#69d8ff` at 0 → mint `#7aefc5` at 100 → amber `#ffd479` at 200 → violet `#ed91ff` at 300 → periwinkle `#c1b8ff` at 450 → ice `#e2f8ff` at 600 → white at 900+. Numbers/points remain uncapped. Success zoom grows from 8% to 18%, plus expanding arc. Under 100 ends red with no success pop; Reduced motion disables zoom/arc |
 | Representative 20-minute calibration | Revision 26 mean 163,872.4; range 147,649–178,043 across 25 Challenging tracks with the documented simulated rider; no fixed score normalization |
 | Stars on completed rides | 25% / 60% / 90% base target completion → 1 / 2 / 3 stars; ended/interrupted attempts get zero |
 | Counter animation | Analytic critically damped follower; target retaken every render frame |

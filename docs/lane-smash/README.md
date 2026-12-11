@@ -1,6 +1,6 @@
 # Lane Smash — living technical reference
 
-Current source: revision 32, course 20 / generator 16 / scoring 17. Power Burst charge accumulates beside the bike, unlocks points at 100% and pays proportionally beyond that. The count eases upward, changes color with charge and pops on a successful finish; unsuccessful finishes turn red without popping. All three burst densities and their per-track counts remain unchanged. See [calibration, animations and verification](../specs/lane-smash-v32.md).
+Current source: revision 33, course 20 / generator 16 / scoring 17. Power Burst charge is a number-only display beside the bike, without a progress bar; it unlocks points at 100% and pays proportionally beyond that. The count eases upward, changes color with charge and pops on a successful finish; unsuccessful finishes turn red without popping. All three burst densities and their per-track counts remain unchanged. See [calibration, animations and verification](../specs/lane-smash-v33.md).
 
 The existing requested score/history/ghost reset remains Room 10→11, applied once when upgrading the owner's Bike from build 36. Profiles, settings and workout telemetry remain; later starts/updates preserve new scores. Signed build 38 was installed over Wi-Fi on December 10, 2026 after re-pairing, and left at the sensor-ready selector. The reset was verified; the profile and all 21 rides /16,612 telemetry samples were preserved. The measured V1 sensor callback path is unchanged.
 
@@ -15,6 +15,7 @@ This directory describes the current game. Versioned files under `docs/specs/` p
 | [Player and installation guide](../LANE_SMASH.md) | Visible controls and installation |
 | [Ghost finish assessment](GHOST_FINISH_ASSESSMENT.md) | Recorded late-ride stop, complete trace verification, and separate replay endpoint hardening opportunities |
 | [Ghost playback hardening](../specs/lane-smash-ghost-hardening.md) | Coverage checks, half-second fades, honest endpoint messages and regression coverage |
+| [Revision 33](../specs/lane-smash-v33.md) | Number-only burst display, no 300/600% ceiling, extended colors and build 40 |
 | [Revision 32](../specs/lane-smash-v32.md) | Thresholded burst charge, proportional points, animated beside-bike percentage and build 39 |
 | [Revision 31](../specs/lane-smash-v31.md) | Three burst densities, per-track count labels, section percentages and validation |
 | [Revision 30](../specs/lane-smash-v30.md) | Doubled burst catalog, protected recovery, second one-time reset and build 37 verification |
