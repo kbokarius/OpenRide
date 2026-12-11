@@ -1,6 +1,6 @@
 # Lane Smash revision 32 — Power Burst percentage
 
-Date: 2026-12-11. Target release: signed build **39 / 1.2.0-lane-smash.32**, package `dev.digitalducktape.openride.neon`.
+Date: 2026-12-11. Release: signed build **39 / 1.2.0-lane-smash.32**, package `dev.digitalducktape.openride.neon`.
 
 ## Requested behavior
 
@@ -85,7 +85,7 @@ Courses 17–19 explicitly retain scoring 16; all earlier snapshots retain their
 
 ## Build and device installation
 
-Build 39 is signed and verified. Installation is pending the implementation push.
+Implementation commit `25bd34890f075036520ce842804079c4be960b4d` was pushed to `kbokarius/OpenRide`, branch `feat/lane-smash-visual-makeover`, before installing. Build 39 is signed, verified and installed.
 
 | Artifact | Verification |
 | --- | --- |
@@ -95,4 +95,10 @@ Build 39 is signed and verified. Installation is pending the implementation push
 | Signing certificate SHA-256 | `45820456eab35d1a56adbc29d2ef7f09369b94d41f101868f5bb354ac3903773` |
 | Runtime | Real Peloton sensors, nondebuggable release, Auto graphics; existing package/signing identity |
 
-Before installing, the Peloton showed a completed ride, not an active ride. Return to Choose track so its completed visit is saved, then back up current data. Compare afterward and leave Lane Smash at the selector. No user ride is started for verification.
+Installed in place over paired wireless ADB on **2026-12-11 at 08:31:44 Pacific**. The Original Bike (`PLTN_RB1VQ`) reported **39 /1.2.0-lane-smash.32** after `adb install -r` returned Success. Package UID 10005 and first-install time 2026-11-13 20:08:17 were unchanged.
+
+Before installation, the screen showed a completed ride. Returned to Choose track and saved a private backup; no active ride was interrupted. A fresh post-launch backup (exported 16:32:11 UTC, after the update) exactly matched all prior data arrays: **1 profile, 21 rides, 16,612 samples, 0 legacy game-result rows and 1 completed Lane Smash attempt**, including its saved course, score and ghost data. No score reset ran.
+
+Launched MainActivity normally and verified GameHostActivity resumed. Lane Smash was left open at the selector with **Bike connected · ready**. Startup logs contained no fatal exception, native crash, ANR, script or parse error; the process remained alive. Existing preferences were retained and no new ride was started for testing. Silent desktop simulations cover the new burst animations; installation/startup checks do not establish physical-bike frame-rate or rider effort calibration.
+
+APK, screenshots, device backups and raw logs remain local/private outside Git. The repository contains the implementation, structured documentation and reproducible tests/capture script.
