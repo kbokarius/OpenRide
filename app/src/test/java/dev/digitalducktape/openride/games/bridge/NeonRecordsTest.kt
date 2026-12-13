@@ -223,6 +223,17 @@ class NeonRecordsTest {
         assertFalse(restored.getValue("ghost").jsonArray.isEmpty())
     }
 
+    @Test fun `benchmark carries Kid tuning and defaults saved legacy rides to version one`() = runTest {
+        val source = record(status = "completed", elapsed = 600000, score = 5040)
+        assertEquals(1, NeonRecords.benchmark(source).getValue("kidModeVersion").jsonPrimitive.int)
+        val data = Json.parseToJsonElement(source.payloadJson).jsonObject.toMutableMap()
+        data["course"] = JsonObject(data.getValue("course").jsonObject.toMutableMap().apply {
+            put("kidModeVersion", JsonPrimitive(2))
+        })
+        val current = source.copy(payloadJson = JsonObject(data).toString())
+        assertEquals(2, NeonRecords.benchmark(current).getValue("kidModeVersion").jsonPrimitive.int)
+    }
+
     @Test fun `current and historical scoring versions are accepted and unknown versions are rejected`() = runTest {
         fun versioned(version: Int): JsonObject {
             val source = Json.parseToJsonElement(record(status = "pending", elapsed = 1000, score = 140).payloadJson).jsonObject
@@ -251,7 +262,8 @@ class NeonRecordsTest {
         // Scoring 16 uses the centre of the upper half of the same bands.
         assertEquals(140L, NeonRecords.decode(versioned(16), rider, 0).scoreUnits)
         assertEquals(140L, NeonRecords.decode(versioned(17), rider, 0).scoreUnits)
-        try { NeonRecords.decode(versioned(18), rider, 0) } catch (_: IllegalArgumentException) { rejected = true }
+        assertEquals(140L, NeonRecords.decode(versioned(18), rider, 0).scoreUnits)
+        try { NeonRecords.decode(versioned(19), rider, 0) } catch (_: IllegalArgumentException) { rejected = true }
         assertTrue(rejected)
     }
 

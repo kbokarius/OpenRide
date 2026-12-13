@@ -358,7 +358,7 @@ func _refresh_course() -> void:
 		tier_buttons[key].add_theme_font_size_override("font_size", 34)
 	length_picker.visible = _replay_id.is_empty()
 	length_label.text = "DURATION" if _replay_id.is_empty() else "SAVED RIDE · %d MIN" % minutes
-	range_label.text = "%d–%d ACROSS SIX LANES" % [NeonRules.band(0, tier).x, NeonRules.band(5, tier).y]
+	range_label.text = "%d–%d ACROSS SIX LANES" % [NeonRules.band(0, tier, int(course.get("kidModeVersion", 1))).x, NeonRules.band(5, tier, int(course.get("kidModeVersion", 1))).y]
 	var palette := NeonWorlds.world(str(course.get("theme", "arctic")))
 	var sky_id := str(course.get("background", "orbital"))
 	course_label.text = str(course.get("title", ""))

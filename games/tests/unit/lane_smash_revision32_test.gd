@@ -13,7 +13,7 @@ func _ride(rpm: float, watts: int, tier := "challenging", step := 50, wrong_lane
 		var t := rules.elapsed_ms
 		var lane := int(rules.current_event().get("laneIndex", 0))
 		if wrong_lane and rules.road_time_ms() >= int(event.startMs) - 1000: lane = (int(event.laneIndex) + 1) % 6
-		rules.push_sample({"t": t, "seq": t + 1, "cadence": rpm, "power": watts, "resistance": NeonRules.band_center(lane, tier)})
+		rules.push_sample({"t": t, "seq": t + 1, "cadence": rpm, "power": watts, "resistance": rules.lane_center(lane)})
 		rules.advance(t + step)
 	return {"rules": rules, "event": event, "state": rules.event_states[index]}
 

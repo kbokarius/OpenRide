@@ -42,8 +42,8 @@ func _run() -> void:
 			for arg: String in OS.get_cmdline_user_args():
 				if arg.begins_with("--tier="): tier = arg.trim_prefix("--tier=")
 			rules.configure(NeonCourse.for_difficulty(course, tier), tier, 150)
-			# Kid deliberately halves cadence, not world speed or spatial section lengths.
-			# The same road may take twice as long; adult pace budgets stay unchanged.
+			# Kid cruises more slowly; cadence sections use the actual snapshot targets.
+			# Keep the conservative Kid time budget; adult pace budgets stay unchanged.
 			var pace_factor := 2 if tier == "kid" else 1
 			var warmup_ids: Array = course.events.filter(func(row): return int(row.endMs) <= LaneSmashCatalog.WARMUP_ROAD_MS).map(func(row): return row.eventId)
 			var seen := {}
@@ -159,7 +159,7 @@ func _run() -> void:
 					if event.get("role", "") == "work" or rules.barrage.active:
 						work_ms += 50
 						if lane >= 2: high_lane_ms += 50
-				rules.push_sample({"t": time, "seq": time + 1, "cadence": rpm, "power": 250, "resistance": NeonRules.band_center(lane, rules.tier)})
+				rules.push_sample({"t": time, "seq": time + 1, "cadence": rpm, "power": 250, "resistance": rules.lane_center(lane)})
 				rules.advance(time + 50)
 				seen[kind] = true
 				lanes[lane] = true

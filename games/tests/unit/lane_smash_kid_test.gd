@@ -1,10 +1,11 @@
 extends GdUnitTestSuite
-## Kid halves the resistance step; all scoring and visual lane consumers share the mapping.
+## Historical Kid v1 stays replayable. Current Kid v2 is covered by revision34.
 
 const BANDS := [Vector2i(0, 3), Vector2i(4, 6), Vector2i(7, 10), Vector2i(11, 13), Vector2i(14, 17), Vector2i(18, 20)]
 
 func _course() -> Dictionary:
 	var course := NeonCourse.load_course("ls_10_01")
+	course.courseVersion = 14  # Complete-workout metadata is not part of this isolated legacy fixture.
 	course.events = [{"eventId": "kid-collect", "type": "cruise", "startMs": 0, "endMs": 10000, "laneIndex": 2}]
 	course.barrages = []
 	course.hazards = []
@@ -20,14 +21,14 @@ func test_kid_has_half_the_step_and_no_gaps_or_overlapping_integer_ranges() -> v
 	assert_float(NeonRules.lane_step("kid")).is_equal(3.5)
 	assert_float(NeonRules.lane_step("light")).is_equal(7.0)
 	for lane in 6:
-		assert_vector(NeonRules.band(lane, "kid")).is_equal(BANDS[lane])
+		assert_vector(NeonRules.band(lane, "kid", 1)).is_equal(BANDS[lane])
 		for resistance in range(BANDS[lane].x, BANDS[lane].y + 1):
-			assert_int(NeonRules.lane_for(resistance, "kid")).is_equal(lane)
-		assert_int(NeonRules.lane_for(NeonRules.band_center(lane, "kid"), "kid")).is_equal(lane)
+			assert_int(NeonRules.lane_for(resistance, "kid", 1)).is_equal(lane)
+		assert_int(NeonRules.lane_for(NeonRules.band_center(lane, "kid", 1), "kid", 1)).is_equal(lane)
 	for resistance in [-1.0, 3.5, 20.5, 21.0, 100.0, NAN, INF]:
-		assert_int(NeonRules.lane_for(resistance, "kid")).is_equal(-1)
-	assert_int(NeonRules.clamped_lane_for(-20, "kid")).is_equal(0)
-	assert_int(NeonRules.clamped_lane_for(100, "kid")).is_equal(5)
+		assert_int(NeonRules.lane_for(resistance, "kid", 1)).is_equal(-1)
+	assert_int(NeonRules.clamped_lane_for(-20, "kid", 1)).is_equal(0)
+	assert_int(NeonRules.clamped_lane_for(100, "kid", 1)).is_equal(5)
 
 func test_zero_resistance_is_valid_and_each_new_lane_still_settles() -> void:
 	var rules := NeonRules.new()
@@ -45,11 +46,11 @@ func test_kid_steering_crosses_every_threshold_smoothly_at_multiple_frame_rates(
 	for fps in [30, 60, 120]:
 		for lane in range(1, 6):
 			var steering := LaneSmashSteering.new()
-			steering.update(0, BANDS[lane - 1].y, "kid", lane)
+			steering.update(0, BANDS[lane - 1].y, "kid", lane, 1)
 			var previous := steering.lane
-			var destination := LaneSmashSteering.position_for(BANDS[lane].x, "kid")
+			var destination := LaneSmashSteering.position_for(BANDS[lane].x, "kid", 1)
 			for frame in int(fps * 0.2):
-				steering.update(1.0 / fps, BANDS[lane].x, "kid", lane)
+				steering.update(1.0 / fps, BANDS[lane].x, "kid", lane, 1)
 				assert_float(steering.lane).is_between(previous, destination)
 				previous = steering.lane
 			assert_float(absf(steering.lane - destination)).is_less(0.01)
@@ -62,7 +63,7 @@ func test_kid_target_lane_is_clear_and_mines_penalize_each_wrong_lane_once() -> 
 		var rules := NeonRules.new()
 		assert_array(rules.configure(course, "kid", 150)).is_empty()
 		rules.score_units = 10000 * NeonRules.UNIT
-		_run(rules, 2500, NeonRules.band_center(lane, "kid"))
+		_run(rules, 2500, NeonRules.band_center(lane, "kid", 1))
 		assert_int(rules.selected_lane).is_equal(lane)
 		assert_int(rules.penalty_units).is_equal((0 if lane == 2 else 1800) * NeonRules.UNIT)
 		assert_int(rules.hazard_states.filter(func(state): return state.hit).size()).is_equal(0 if lane == 2 else 1)
@@ -98,7 +99,7 @@ func test_outside_range_message_and_ride_label_use_kid_limits() -> void:
 	game.rules = rules
 	assert_str(game.target_text({})).contains("Kid · 0–20 resistance")
 
-func test_new_kid_cadence_is_halved_for_every_named_and_seeded_course() -> void:
+func test_legacy_kid_cadence_remains_halved_for_every_named_and_seeded_course() -> void:
 	for minutes in LaneSmashCatalog.LENGTHS:
 		var ids: Array[String] = []
 		for index in 25: ids.append("ls_%d_%02d" % [minutes, index + 1])
@@ -106,7 +107,7 @@ func test_new_kid_cadence_is_halved_for_every_named_and_seeded_course() -> void:
 		for id in ids:
 			var original := NeonCourse.load_course(id)
 			var fingerprint := NeonCourse.fingerprint(original)
-			var kid := NeonCourse.for_difficulty(original, "kid")
+			var kid := _legacy_kid(original)
 			assert_array(NeonCourse.validate(kid)).is_empty()
 			assert_str(NeonCourse.fingerprint(original)).is_equal(fingerprint)
 			assert_str(NeonCourse.fingerprint(kid)).is_not_equal(fingerprint)
@@ -156,7 +157,7 @@ func test_kid_snapshot_replays_without_halving_again_and_adult_keys_stay_stable(
 	var current := NeonRules.new()
 	var replay := NeonRules.new()
 	assert_array(old.configure(original, "kid", 150)).is_empty()
-	assert_array(current.configure(NeonCourse.for_difficulty(original, "kid"), "kid", 150)).is_empty()
+	assert_array(current.configure(_legacy_kid(original), "kid", 150)).is_empty()
 	assert_array(replay.configure(JSON.parse_string(JSON.stringify(current.course, "", true, true)), "kid", 150)).is_empty()
 	assert_str(current.comparison_key("1")).is_not_equal(old.comparison_key("1"))
 	assert_str(replay.comparison_key("1")).is_equal(current.comparison_key("1"))
@@ -167,3 +168,12 @@ func test_kid_snapshot_replays_without_halving_again_and_adult_keys_stay_stable(
 		old.configure(original, tier, 150)
 		current.configure(NeonCourse.for_difficulty(original, tier), tier, 150)
 		assert_str(current.comparison_key("1")).is_equal(old.comparison_key("1"))
+
+func _legacy_kid(data: Dictionary) -> Dictionary:
+	var saved := data.duplicate(true)
+	saved.kidCadencePercent = 50
+	for event: Dictionary in saved.events:
+		if event.type == "hold":
+			event.cadenceMin = roundi(float(event.cadenceMin) * 0.5)
+			event.cadenceMax = roundi(float(event.cadenceMax) * 0.5)
+	return NeonCourse.for_difficulty(saved, "kid")

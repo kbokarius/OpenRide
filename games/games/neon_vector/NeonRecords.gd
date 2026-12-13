@@ -114,6 +114,7 @@ static func benchmark(record: Dictionary) -> Dictionary:
 	var summary := {"attemptId": record.attemptId, "riderId": record.riderId, "comparisonKey": record.comparisonKey,
 		"courseId": result.courseId, "durationMs": record.course.durationMs,
 		"kidCadencePercent": record.course.get("kidCadencePercent", 100),
+		"kidModeVersion": record.course.get("kidModeVersion", 1),
 		"status": result.status, "scoreUnits": result.scoreUnits, "updatedMs": record.get("updatedMs", 0)}
 	for field in ["difficulty", "referencePower", "scoreScale", "envelopeVersion", "laneBands"]:
 		if result.has(field): summary[field] = result[field]

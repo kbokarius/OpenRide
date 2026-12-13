@@ -35,7 +35,7 @@ static func fingerprint(course: Dictionary) -> String:
 	scoring_course.erase("presentation")
 	# New Kid snapshots use JSON's numeric representation on both first ride and
 	# replay. Keep all existing adult/legacy hashes byte-for-byte unchanged.
-	if scoring_course.get("kidCadencePercent", 100) == 50:
+	if scoring_course.get("kidCadencePercent", 100) == 50 or scoring_course.has("kidModeVersion"):
 		scoring_course = JSON.parse_string(JSON.stringify(scoring_course, "", true, true))
 	return JSON.stringify(scoring_course, "", true, true).sha256_text()
 
@@ -43,12 +43,20 @@ static func fingerprint(course: Dictionary) -> String:
 ## Prepare NEW Kid rides only. Store the actual targets in the snapshot so replay,
 ## scoring, gunfire and every HUD share them. Adult and saved courses stay unchanged.
 static func for_difficulty(data: Dictionary, difficulty: String) -> Dictionary:
-	if difficulty != "kid" or data.is_empty() or data.get("kidCadencePercent", 100) == 50:
+	if difficulty != "kid" or data.is_empty() or data.has("kidModeVersion") or data.get("kidCadencePercent", 100) == 50:
 		return data
 	var adjusted := data.duplicate(true)
-	adjusted.kidCadencePercent = 50
+	# Only new current courses opt in. Saved Kid snapshots keep their original tuning.
+	var current := int(data.get("courseVersion", 0)) >= 20
+	if current: adjusted.kidModeVersion = 2
+	else: adjusted.kidCadencePercent = 50
 	for event: Dictionary in adjusted.events:
-		if event.type == "hold":
+		if event.type != "hold": continue
+		if current:
+			var low := 40 if event.get("role", "") == "warmup" else 50 if int(event.laneIndex) < 2 else 45 if int(event.laneIndex) < 4 else 40
+			event.cadenceMin = low
+			event.cadenceMax = low + 10
+		else:
 			event.cadenceMin = roundi(float(event.cadenceMin) * 0.5)
 			event.cadenceMax = roundi(float(event.cadenceMax) * 0.5)
 	return adjusted
@@ -93,6 +101,8 @@ static func validate(course: Dictionary) -> Array[String]:
 			errors.append("Missing %s" % field)
 	if not _integer(course.get("schemaVersion")) or int(course.schemaVersion) != VERSION or not _integer(course.get("courseVersion")) or int(course.get("courseVersion", 0)) < 1:
 		errors.append("Unsupported course version")
+	if course.has("kidModeVersion") and (not _integer(course.kidModeVersion) or int(course.kidModeVersion) != 2 or int(course.get("courseVersion", 0)) < 20 or course.has("kidCadencePercent")):
+		errors.append("Unsupported Kid mode tuning")
 	if not _integer(course.get("durationMs")) or int(course.get("durationMs", 0)) <= 0 or int(course.get("durationMs", 0)) > 1800000 or int(course.get("durationMs", 0)) % 10 != 0:
 		errors.append("Duration must be positive whole 10 ms ticks")
 	if not course.get("events") is Array or not course.get("phases") is Array:

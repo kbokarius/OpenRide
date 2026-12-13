@@ -5,13 +5,13 @@ extends RefCounted
 const UNIT := 100000
 const TICK := 10
 # Kid is our low-resistance option; the five adult ranges match the published Bike levels.
-# Historical keys remain immutable for saved ride comparison.
-const CURRENT_TIERS := {"kid": 0, "light": 15, "moderate": 20, "hard": 25, "challenging": 30, "extreme": 35}
+# TIERS retains the legacy Kid origin for saved rides; CURRENT_TIERS describes new rides.
+const CURRENT_TIERS := {"kid": 7, "light": 15, "moderate": 20, "hard": 25, "challenging": 30, "extreme": 35}
 const TIERS := {"kid": 0, "light": 15, "moderate": 20, "hard": 25, "challenging": 30, "extreme": 35,
 	"beginner": 20, "intermediate": 24, "advanced": 30, "expert": 34}
 const LANE_STEP := 7.0
 const KID_LANE_STEP := LANE_STEP * 0.5
-const SCORING_VERSION := 17
+const SCORING_VERSION := 18
 const LANE_SETTLE_MS := 100
 const CURRENT_SCORE_SCALE := 18
 ## Machine-gun fire over cadence sections (scoring version 7). Attackers strafe the road ahead
@@ -49,6 +49,7 @@ var events: Array = []
 var cooldown := false
 var last_target_lane := 0
 var tier := "challenging"
+var kid_mode_version := 1  ## Absent in old snapshots: original 0–20 bands and rewards.
 var reference_power := 150.0
 var elapsed_ms := 0
 var score_units := 0
@@ -83,12 +84,12 @@ var _event_cursor := 0
 var _configured := false
 
 
-static func lane_for(resistance: float, difficulty_id: String) -> int:
+static func lane_for(resistance: float, difficulty_id: String, kid_version := 2) -> int:
 	if not TIERS.has(difficulty_id) or not is_finite(resistance) or resistance != floorf(resistance):
 		return -1
-	if resistance < band(0, difficulty_id).x or resistance > band(5, difficulty_id).y:
+	if resistance < band(0, difficulty_id, kid_version).x or resistance > band(5, difficulty_id, kid_version).y:
 		return -1
-	return clamped_lane_for(resistance, difficulty_id)
+	return clamped_lane_for(resistance, difficulty_id, kid_version)
 
 
 static func lane_step(difficulty_id: String) -> float:
@@ -97,22 +98,35 @@ static func lane_step(difficulty_id: String) -> float:
 
 ## Presentation / rapid-hit placement only: clamp an out-of-range reading to the road.
 ## Scoring must use lane_for so invalid, fractional and out-of-range input cannot earn points.
-static func clamped_lane_for(resistance: float, difficulty_id: String) -> int:
+static func clamped_lane_for(resistance: float, difficulty_id: String, kid_version := 2) -> int:
 	if not is_finite(resistance): return 2
-	return clampi(floori((resistance - TIERS.get(difficulty_id, 24)) / lane_step(difficulty_id)), 0, 5)
+	return clampi(floori((resistance - _lane_origin(difficulty_id, kid_version)) / lane_step(difficulty_id)), 0, 5)
 
 
-static func band(lane: int, difficulty_id: String) -> Vector2i:
-	var start: int = TIERS.get(difficulty_id, 24)
+static func _lane_origin(difficulty_id: String, kid_version: int) -> float:
+	# Shift new Kid bands to 7–10, 11–13, ... while preserving the 3.5 step.
+	return 7.0 if difficulty_id == "kid" and kid_version >= 2 else float(TIERS.get(difficulty_id, 24))
+
+
+static func band(lane: int, difficulty_id: String, kid_version := 2) -> Vector2i:
+	var start := _lane_origin(difficulty_id, kid_version)
 	var index := clampi(lane, 0, 5)
 	var step := lane_step(difficulty_id)
 	# Whole-number sensors split the 3.5-wide Kid bands into alternating four/three values.
-	return Vector2i(start + ceili(index * step), start + ceili((index + 1) * step) - 1)
+	return Vector2i(ceili(start + index * step), ceili(start + (index + 1) * step) - 1)
 
 
-static func band_center(lane: int, difficulty_id: String) -> int:
-	var limits := band(lane, difficulty_id)
+static func band_center(lane: int, difficulty_id: String, kid_version := 2) -> int:
+	var limits := band(lane, difficulty_id, kid_version)
 	return (limits.x + limits.y) / 2
+
+
+func lane_band(lane: int) -> Vector2i:
+	return band(lane, tier, kid_mode_version)
+
+
+func lane_center(lane: int) -> int:
+	return band_center(lane, tier, kid_mode_version)
 
 
 func configure(data: Dictionary, difficulty_id: String, watts: float) -> Array[String]:
@@ -130,6 +144,7 @@ func configure(data: Dictionary, difficulty_id: String, watts: float) -> Array[S
 	last_target_lane = 0
 	barrage.configure(course)
 	tier = difficulty_id
+	kid_mode_version = int(course.get("kidModeVersion", 1)) if tier == "kid" else 1
 	reference_power = watts
 	elapsed_ms = 0
 	distance_units = 0
@@ -162,7 +177,7 @@ func configure(data: Dictionary, difficulty_id: String, watts: float) -> Array[S
 	var version := int(course.courseVersion)
 	if distance_based:
 		scoring_version = 16 if version >= 17 else (15 if version == 16 else (14 if version == 15 else (13 if version == 14 else (12 if version == 13 else (11 if version == 12 else (10 if version == 11 else (9 if version == 10 else (8 if version == 9 else (7 if version == 8 else (6 if version == 7 else (5 if version >= 6 else (4 if version >= 5 else 3))))))))))))
-		if version >= 20: scoring_version = SCORING_VERSION
+		if version >= 20: scoring_version = 18 if tier == "kid" and kid_mode_version >= 2 else 17
 	else:
 		scoring_version = 1 if version == 1 else 2
 	max_barrage_bonus_units = 0
@@ -280,7 +295,7 @@ func _clear_power() -> void:
 
 
 func _tick() -> void:
-	var lane := lane_for(float(latest.resistance), tier)
+	var lane := lane_for(float(latest.resistance), tier, kid_mode_version)
 	if lane != selected_lane:
 		selected_lane = lane
 		_candidate_since = elapsed_ms
@@ -534,7 +549,7 @@ func result(status: String = "completed") -> Dictionary:
 		"events": event_states.duplicate(true), "courseId": course.get("courseId", ""),
 		"courseVersion": course.get("courseVersion", 1), "courseHash": NeonCourse.fingerprint(course),
 		"difficulty": tier, "referencePower": reference_power, "scoringVersion": scoring_version, "scoreScale": score_scale,
-		"envelopeVersion": ENVELOPE_VERSION, "laneBands": range(6).map(func(lane: int): var limits := band(lane, tier); return [limits.x, limits.y]), "title": course.get("title", "")}
+		"envelopeVersion": ENVELOPE_VERSION, "laneBands": range(6).map(func(lane: int): var limits := lane_band(lane); return [limits.x, limits.y]), "title": course.get("title", "")}
 
 
 func road_time_ms() -> int:
@@ -588,16 +603,30 @@ static func burst_speed_tick(rpm: float) -> int:
 ## Fixed work target, independent of entry pace, missed lanes and elapsed time. At
 ## constant input a full section reads 100 * (W/reference W) * (rpm/reference rpm).
 ## Adult baseline: 150 W at 90 rpm. Kid: 15 W at 45 rpm at the default reference.
-func burst_goal_work(event: Dictionary) -> int:
+func _burst_work_target(event: Dictionary, watts: float, rpm: float) -> int:
 	var length_units := roundi(int(event.endMs) * MAX_SPEED_MPS * 1000) - roundi(int(event.startMs) * MAX_SPEED_MPS * 1000)
+	return maxi(1, roundi(watts * rpm * BURST_SPEED_PRECISION * length_units))
+
+
+func burst_goal_work(event: Dictionary) -> int:
 	var watts := reference_power * (BURST_KID_POWER_FACTOR if tier == "kid" else 1.0)
 	var rpm := BURST_KID_RPM if tier == "kid" else BURST_REFERENCE_RPM
-	return maxi(1, roundi(watts * rpm * BURST_SPEED_PRECISION * length_units))
+	return _burst_work_target(event, watts, rpm)
 
 
 func burst_base_units(event: Dictionary) -> int:
 	# Same 18 points /5 speed-weighted joules as historical scoring once unlocked.
-	var joules := float(burst_goal_work(event)) * MAX_CADENCE / (MAX_SPEED_MPS * BURST_REFERENCE_RPM * BURST_REFERENCE_RPM * BURST_SPEED_PRECISION * 1000000.0)
+	return _burst_units_for_work(burst_goal_work(event))
+
+
+func burst_point_units(event: Dictionary) -> int:
+	# Kid v2 keeps its attainable charge/star baseline, but pays adult points per %.
+	var work := _burst_work_target(event, reference_power, BURST_REFERENCE_RPM) if scoring_version >= 18 and tier == "kid" else burst_goal_work(event)
+	return _burst_units_for_work(work)
+
+
+func _burst_units_for_work(work: int) -> int:
+	var joules := float(work) * MAX_CADENCE / (MAX_SPEED_MPS * BURST_REFERENCE_RPM * BURST_REFERENCE_RPM * BURST_SPEED_PRECISION * 1000000.0)
 	return floori(joules * UNIT / 5.0 * score_scale)
 
 
@@ -660,7 +689,7 @@ func _apply_burst_travel(travel_step: int, rpm: float) -> void:
 	state.burstWorkUnits += watts * roundi(clampf(rpm, 0, MAX_CADENCE) * BURST_SPEED_PRECISION) * covered
 	state.speedEnergyMicroJoules = floori(float(state.burstWorkUnits) * MAX_CADENCE / (MAX_SPEED_MPS * BURST_REFERENCE_RPM * BURST_REFERENCE_RPM * BURST_SPEED_PRECISION))
 	if int(state.burstWorkUnits) >= burst_goal_work(event):
-		state.scoreUnits = floori(float(state.burstWorkUnits) / burst_goal_work(event) * full_base)
+		state.scoreUnits = floori(float(state.burstWorkUnits) / burst_goal_work(event) * burst_point_units(event))
 		state.baseUnits = _distance_credit(full_base, int(state.validTravelUnits), end - start)
 	score_units += int(state.scoreUnits) - old_score
 	base_units += int(state.baseUnits) - old_base

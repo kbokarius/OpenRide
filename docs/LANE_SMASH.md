@@ -1,6 +1,6 @@
 # Lane Smash
 
-Current update: [revision 33 / build 40](specs/lane-smash-v33.md) shows just the animated Power Burst percentage beside the motorcycle, with no bar or ceiling at 300%, 600% or beyond. Reach **100%** to earn any points; **300% pays three times** the same section's 100% reward. Digits count up smoothly and shift from cyan to green, gold, violet and brighter colors at 450–900%. Successful finishes pop; under-100% finishes turn red with zero points. Standard, Boosted and Supercharged tracks retain their layouts and counts. Kid uses a gentler charge baseline. This update preserves scores and ghosts.
+Current source update: [revision 34](specs/lane-smash-v34.md) changes Kid resistance to 7–27, raises its Pedal Speed targets and gives its Power Bursts the same points as Challenging at the same percentage. Adult levels are unchanged. Signed build 41 is installed on the Peloton, preserving existing ride data. The rounded animated burst percentage remains: 100% unlocks points, 300% pays three times the section’s 100% reward, with no cap.
 
 
 A resistance-controlled 3D cycling game built inside OpenRide. Original code, graphics, courses and optional electronic music; no Peloton subscription or network connection is needed by the game. Lane Smash is the only available experience. The app opens directly into its track selector while preserving the installed package and saved rides.
@@ -10,7 +10,7 @@ A resistance-controlled 3D cycling game built inside OpenRide. Original code, gr
 1. Open **Lane Smash**. Its track selector appears directly; no profile, FTP, or game-selection screen is required.
 2. Choose **10, 15, 20 or 30 min**. Each duration has 25 named tracks.
 3. Select a track, or tap **Generate random track**. Drag anywhere on the library, including on the cards themselves, to scroll it; a tap that does not move picks the card. There are no visible scrollbars.
-4. Choose the resistance difficulty. **Kid** starts at 0 and uses half-size lane steps; its full range is 0–20. **Last** and **Best** show scores for this track, duration and difficulty; incomplete last attempts are marked **partial**. Compatible older-version scores are labeled **different version**.
+4. Choose the resistance difficulty. **Kid** starts at 7–10 and uses half-size lane steps; its full range is 7–27. **Last** and **Best** show scores for this track, duration and difficulty; incomplete last attempts are marked **partial**. Compatible older-version scores are labeled **different version**.
 5. Pedal until **Bike connected · ready** appears, then tap **Start ride**.
 
 Every track has one scoring lane at a time. Turn the physical knob to reach it. Difficulty sets the resistance at both ends of the six-lane road, without changing the selected track layout.
@@ -19,14 +19,14 @@ Resistance moves the motorcycle smoothly within each lane; crossing that lane's 
 
 | Difficulty | Lane 1 | Lane 2 | Lane 3 | Lane 4 | Lane 5 | Lane 6 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Kid | 0–3 | 4–6 | 7–10 | 11–13 | 14–17 | 18–20 |
+| Kid | 7–10 | 11–13 | 14–17 | 18–20 | 21–24 | 25–27 |
 | Light | 15–21 | 22–28 | 29–35 | 36–42 | 43–49 | 50–56 |
 | Moderate | 20–26 | 27–33 | 34–40 | 41–47 | 48–54 | 55–61 |
 | Hard | 25–31 | 32–38 | 39–45 | 46–52 | 53–59 | 60–66 |
 | Challenging (default) | 30–36 | 37–43 | 44–50 | 51–57 | 58–64 | 65–71 |
 | Extreme | 35–41 | 42–48 | 49–55 | 56–62 | 63–69 | 70–76 |
 
-The five adult ranges match the published Lanebreak Bike update, and the seven-value lanes match every individual Lanebreak lane we could find, including the lane-edge numbers visible in review footage of the game. See [range research](research/lanebreak/06-difficulty-ranges.md). Kid is our own extra-easy resistance option: the ordinary seven-point lane step becomes 3.5, with whole-number readings split into alternating four- and three-value bands. It uses the same tracks, cadence targets and scoring, with its own last/best scores and ghost. Values outside the chosen range do not score. A lane must settle for 150 ms. The app never turns the physical resistance knob for you; the roller-coaster route is visual and independent of resistance.
+The five adult ranges match the published Lanebreak Bike update, and the seven-value lanes match every individual Lanebreak lane we could find, including the lane-edge numbers visible in review footage of the game. See [range research](research/lanebreak/06-difficulty-ranges.md). Kid is our own extra-easy resistance option: the ordinary seven-point lane step becomes 3.5, with whole-number readings split into alternating four- and three-value bands. It uses the same tracks with easier cadence/charge targets and its own last/best scores and ghost. Current Kid burst points match Challenging at the same percentage. Values outside the chosen range do not score. A lane must settle for 100 ms on current rides (150 ms on saved older rules). The app never turns the physical resistance knob for you; the roller-coaster route is visual and independent of resistance.
 
 ## Points and movement
 
@@ -80,7 +80,7 @@ Attempts save before play, every five active seconds, on interruption and before
 
 Return through recent apps or the **Lane Smash** app icon after switching away. Both lead to the same persistent game activity. **Exit** returns to the tablet launcher.
 
-Backups include course snapshots, scores and completed ghost traces. Settings such as music are local preferences. Current source uses **course 20 / generator 16 / scoring 17**. Saved course 17–19 rides keep scoring 16. Saved build-36 rides retain course 17 / generator 14 / scoring 16. Saved revision-28 rides retain course 16 / generator 13 / scoring 15. Build-35 saved rides retain **course 15 / generator 12 / scoring 14**; saved build-34 rides retain **course 14 / generator 11 / scoring 13**; build-33 snapshots retain course 13 / generator 10 / scoring 12; build-31 snapshots retain course 12 / generator 9 / scoring 11; build-28 snapshots retain course 11 / generator 8 / scoring 10. Older snapshots retain their original scoring and comparison identity, so older history remains readable while changed layouts retain separate exact-version records. Revision 25 additionally displays compatible earlier records as labeled personal best/ghost benchmarks. The wider rear tyre is a visual-only update and does not reset comparisons. Build 37 upgrades Room to schema 11 and clears Lane Smash scores/history/ghosts **once again**, as explicitly requested for the doubled-burst catalog. Your profile, audio/graphics settings and workout telemetry stay. Subsequent starts and in-place updates keep new scores; your next completed rides establish new best ghosts.
+Backups include course snapshots, scores and completed ghost traces. Settings such as music are local preferences. Current source uses **course 20 / generator 16**, with **scoring 18 for new Kid rides / 17 for adults and saved Kid v1**. Saved course 17–19 rides keep scoring 16. Saved build-36 rides retain course 17 / generator 14 / scoring 16. Saved revision-28 rides retain course 16 / generator 13 / scoring 15. Build-35 saved rides retain **course 15 / generator 12 / scoring 14**; saved build-34 rides retain **course 14 / generator 11 / scoring 13**; build-33 snapshots retain course 13 / generator 10 / scoring 12; build-31 snapshots retain course 12 / generator 9 / scoring 11; build-28 snapshots retain course 11 / generator 8 / scoring 10. Older snapshots retain their original scoring and comparison identity, so older history remains readable while changed layouts retain separate exact-version records. Revision 25 additionally displays compatible earlier records as labeled personal best/ghost benchmarks. The wider rear tyre is a visual-only update and does not reset comparisons. Build 37 upgrades Room to schema 11 and clears Lane Smash scores/history/ghosts **once again**, as explicitly requested for the doubled-burst catalog. Your profile, audio/graphics settings and workout telemetry stay. Subsequent starts and in-place updates keep new scores; your next completed rides establish new best ghosts.
 
 ## Revision 21 changes (installed in build 29)
 
@@ -90,9 +90,13 @@ Approaches are labeled **UP NEXT**, active sections **NOW**. The cadence meter a
 
 Power Bursts reward speed as well as output. At the same watts, a complete burst at 120 rpm earns roughly twice as much as at 60 rpm. At 90 rpm the prior energy reward is unchanged. Course 12 / generator 9 / scoring 11 keeps these scores separate from older bests and ghosts; previous ride history remains readable. These changes remain included in **build 34** on the Peloton. See [revision-21 validation](specs/lane-smash-v21.md) and the [installation record](specs/lane-smash-v21-installation.md).
 
-## Easier Kid cadence (introduced in build 30)
+## Kid targets (revision 34 / build 41)
 
-New Kid rides halve the Pedal Speed targets, rounded to whole rpm: **38–48** during warm-up, then **43–53 / 35–45 / 28–38** across the three lane pairs. The meter, points and gunfire agree on the lower speeds. Adult targets are unchanged. Older saved Kid replays retain their original targets; new Kid last/best/ghost comparisons are separate. At these lower cadences, the same road sections take longer to travel through.
+Kid Pedal Speed is **40–50 rpm** during warm-up, then **45–55** in work lanes 3–4 and **40–50** in lanes 5–6. Lanes 1–2 also have a defined work band of 50–60, although current work sections use lanes 3–6. The meter, points and gunfire use the same targets.
+
+Kid Power Bursts keep the easier 15 W /45 rpm reference but pay the same points as Challenging for the same percentage and section length: a six-road-second burst pays **5,040 at 100%**, **10,080 at 200%** and **15,120 at 300%**. Below 100% earns zero. Star weights are unchanged. For adult levels, resistance affects burst points through the bike’s reported watts; cadence also contributes, with no separate resistance multiplier.
+
+Older saved Kid rides retain their original bands, cadence and rewards. Their history remains available; new Kid targets use separate score/ghost comparisons. Adult levels, track layouts and bomb targets are unchanged. Signed build 41 includes these changes.
 
 ## Installing the fork on the Bike
 

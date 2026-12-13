@@ -80,7 +80,7 @@ func test_other_riders_difficulties_lengths_random_seeds_and_partial_rides_are_e
 func test_changed_score_units_resistance_bands_or_kid_cadence_do_not_mix() -> void:
 	var rules := _rules()
 	var row := NeonRecords.benchmark(_save(_rules(true), 150000))
-	for field in ["scoreScale", "referencePower", "envelopeVersion", "kidCadencePercent", "durationMs"]:
+	for field in ["scoreScale", "referencePower", "envelopeVersion", "kidCadencePercent", "kidModeVersion", "durationMs"]:
 		var changed := row.duplicate(true)
 		changed[field] = -1
 		assert_bool(NeonBenchmark.matches(changed, rules, "1")).is_false()

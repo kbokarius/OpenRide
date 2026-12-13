@@ -4,7 +4,7 @@ For exact constants, source locations and the distinction between active time an
 
 ## Personal records
 
-The pre-ride target is one displayed point above the rider’s highest completed compatible score for the selected track, duration and difficulty. A rules update retains that personal benchmark and its ghost when point units, reference power, lane bands, envelope and Kid cadence mode still match. Earlier-version benchmarks are labeled; saved exact-version comparisons and replays remain unchanged. Random seeds, riders and difficulties never mix. Partial rides can be the last result but cannot replace a best. See [benchmark selection](ARCHITECTURE.md#personal-benchmarks-and-pre-ride-loading-revision-25).
+The pre-ride target is one displayed point above the rider’s highest completed compatible score for the selected track, duration and difficulty. A rules update retains that personal benchmark and its ghost when point units, reference power, lane bands, envelope, Kid cadence mode and Kid tuning version still match. Earlier-version benchmarks are labeled; saved exact-version comparisons and replays remain unchanged. Random seeds, riders and difficulties never mix. Partial rides can be the last result but cannot replace a best. See [benchmark selection](ARCHITECTURE.md#personal-benchmarks-and-pre-ride-loading-revision-25).
 
 ## Course selection
 
@@ -24,14 +24,14 @@ Collect and Pedal speed sections each span **ten road-seconds minimum**, measure
 
 Guidance always highlights the current or next target, including approaches and interruptions. Incoming Fire honors announced content and waits for the full warm-up or recovery. Its two shots replace the next unannounced work group; its original recovery remains intact. The finished lane stays highlighted during the 700 ms recap/fade; a later ordinary lane is never flashed in between. After the final explosion fades (1.2 seconds), ordinary play returns without the old eight-second idle tail. The next full, unplayed section starts after its resistance-change approach; its successors and off-lane mines are rebased together in runtime copies. A short fragment is never presented as a new section. The fixed route geometry itself is unchanged.
 
-Work cadence steps down every two lanes:
+Adult work cadence steps down every two lanes:
 
 | Section | Lanes 1–2 | Lanes 3–4 | Lanes 5–6 |
 | --- | --- | --- | --- |
 | Work | 85–105 rpm | 70–90 rpm | 55–75 rpm |
 | Warm-up | 75–95 rpm | — | — |
 
-These are Lane Smash's chosen bands, informed by Lanebreak footage rather than a claimed universal Peloton table. See [cadence research](../research/lanebreak/09-cadence-and-section-flow.md). Difficulty resistance ranges are unchanged.
+These are Lane Smash's chosen bands, informed by Lanebreak footage rather than a claimed universal Peloton table. See [cadence research](../research/lanebreak/09-cadence-and-section-flow.md). Adult difficulty resistance ranges are unchanged; current Kid targets are listed below.
 
 **Cooldown follows active time without cutting sections short.** At one minute remaining, finish any section already underway before entering the runtime-only Collect tail. If an approach has already asked for another lane, finish that exact full section, preserving its type and cadence targets, before stepping left by at most three lanes, then down toward lane 1. The remaining approach is preserved. No bursts, gunfire or road mines occur in the tail. The ride still ends at its selected duration, so a slow/stopped rider can have less time to descend. Saved course-11 snapshots retain the exact-minute cutover; the original course snapshot is never rewritten.
 
@@ -41,7 +41,7 @@ Named and random tracks use the same rules. Authored time, lane-exposure and cad
 
 | Difficulty | Lowest–highest resistance |
 | --- | --- |
-| Kid | 0–20 |
+| Kid | 7–27 |
 | Light | 15–56 |
 | Moderate | 20–61 |
 | Hard | 25–66 |
@@ -50,7 +50,7 @@ Named and random tracks use the same rules. Authored time, lane-exposure and cad
 
 The five adult ranges have six equal seven-value lanes. Lane `n` (1–6) starts at `difficulty minimum + 7 × (n−1)` and ends six values later. The five adult ranges are Lanebreak's published Bike levels, and the seven-value lanes agree with every individual Lanebreak lane found (six, five of them read from the game's own display in review footage) (see [the range research](../research/lanebreak/06-difficulty-ranges.md)); `lane_smash_catalog_test.gd` pins the whole table. The displayed endpoints are inclusive. Out-of-range, fractional or invalid resistance does not select a scoring lane. A new lane must settle for 100 ms (saved scoring ≤12 retains 150 ms). Difficulty does not alter the course, visual grade or physical knob automatically.
 
-**Kid** is a custom low-resistance difficulty starting at sensor value 0, with a **3.5-point lane step**, half the ordinary 7. Because readings are integers, lanes alternate four and three values: **0–3, 4–6, 7–10, 11–13, 14–17, 18–20**. The upper bound is exclusive at 21; out-of-range and fractional values do not score. The same mapping drives the lane dock, smooth steering, target prompts, mine contacts, rapid-bomb placement and scenery response. Existing adult/historical ranges stay exact. Kid keeps the same route and cooldown rules, with a 15 W /45 rpm burst reference from scoring 17, half cadence targets and half fixed bomb clearance distance/blast depth, and gets separate last/best/ghost comparisons through its `kid` difficulty key. Challenging remains the default. See [Kid specification](../specs/lane-smash-kid-mode.md).
+**Kid** starts at sensor value 7, with a **3.5-point lane step**, half the adult step: **7–10, 11–13, 14–17, 18–20, 21–24, 25–27**. Values outside 7–27 and fractional values do not score. One snapshot-aware mapping drives the lane dock, steering, prompts, contacts, rapid-bomb placement and scenery. New Kid snapshots use `kidModeVersion: 2`; saved older Kid rides retain their original 0–20 mapping. Kid keeps the same route, cooldown, 15 W /45 rpm charge baseline and half-size bomb clearance/blast depth. Scoring 18 pays the same burst points as Challenging at the same percentage, without changing Kid star weights. Old Kid bests/ghosts are kept in history but do not compete against the new tuning. Challenging remains the default. See [revision 34](../specs/lane-smash-v34.md).
 
 Rules speed = `clamp(cadence / 140, 0, 1) × 60 km/h`. Position advances from that speed; faster riders encounter more sections during the same active duration. Roads are `minutes × 1,000 + 300` rules-metres long, exceeding the maximum reachable distance. Higher cadence cannot overrun the road.
 
@@ -58,7 +58,7 @@ The picture draws every rules-metre as **three** world metres (`NeonSpace.STRETC
 
 ## Current point scale
 
-Scoring version 17 (course 20 / generator 16) adds thresholded Power Burst percentages, detailed below. Layouts and other section rewards are unchanged. Scoring version 16 (course 17 / generator 14) uses the centre of the upper half of each Pedal Speed band: 85 / 70 rpm in lanes 3–4 / 5–6, halved for Kid. Scoring version 15 (course 16 / generator 13) ties bomb pace to the Pedal Speed midpoint: 80 / 65 rpm across work lane pairs, halved for Kid. Scoring version 14 (course 15 / generator 12) adds fixed bomb distances and protected work/recovery cycles. Scoring version 13 (course 14 / generator 11) doubles incoming-bomb pass rewards to 3,600, reduces settling to 100 ms, preserves the exact announced cooldown section and limits geometry to committed content. Scoring version 12 (course 13 / generator 10) adds guarded gaps between sections, with unchanged point values. Scoring version 11 (course 12 / generator 9) added committed lane handoffs and speed-weighted burst rewards. Scoring version 10 (course version 11) added immediate pass rewards, full-section handoffs and dense off-lane mines. It preserves the scoring-8 cadence sweet spot, **18×** point scale and machine-gun fire. Scoring 9 added lane-checked rapid bomb drops and the timed cooldown. Version 7 added machine-gun fire to cadence sections; version 6 multiplied the previous base scoring by 18. The calibration target is a typical **20-minute ride** around 150,000 points, not a fixed score for every duration or rider. The measured 25-track Challenging trace on generator 6 is in the [validation notes](../specs/lane-smash-v13-validation.md); generator 5 measured 173,216.08 and generator 4 147,760.88 with the same simulated rider. The scale has not changed between them: what changes is how much road carries sections, and from scoring 8 the sweet-spot bonus the simulated rider earns by holding the middle of every band. It uses 90 rpm cruise, cadence-band midpoint, 110 rpm bursts, resistance-dependent simulated watts, modest misses and gradual attack responses. Real sensor power and performance determine actual scores. Longer/shorter rides scale naturally.
+Scoring version 18 gives new Kid rides adult-equivalent burst points per percentage while retaining their easier charge goal and original star weights. Adults keep scoring 17 (course 20 / generator 16), which adds thresholded Power Burst percentages, detailed below. Layouts and other section rewards are unchanged. Scoring version 16 (course 17 / generator 14) uses the centre of the upper half of each Pedal Speed band: 85 / 70 rpm in lanes 3–4 / 5–6, halved for Kid. Scoring version 15 (course 16 / generator 13) ties bomb pace to the Pedal Speed midpoint: 80 / 65 rpm across work lane pairs, halved for Kid. Scoring version 14 (course 15 / generator 12) adds fixed bomb distances and protected work/recovery cycles. Scoring version 13 (course 14 / generator 11) doubles incoming-bomb pass rewards to 3,600, reduces settling to 100 ms, preserves the exact announced cooldown section and limits geometry to committed content. Scoring version 12 (course 13 / generator 10) adds guarded gaps between sections, with unchanged point values. Scoring version 11 (course 12 / generator 9) added committed lane handoffs and speed-weighted burst rewards. Scoring version 10 (course version 11) added immediate pass rewards, full-section handoffs and dense off-lane mines. It preserves the scoring-8 cadence sweet spot, **18×** point scale and machine-gun fire. Scoring 9 added lane-checked rapid bomb drops and the timed cooldown. Version 7 added machine-gun fire to cadence sections; version 6 multiplied the previous base scoring by 18. The calibration target is a typical **20-minute ride** around 150,000 points, not a fixed score for every duration or rider. The measured 25-track Challenging trace on generator 6 is in the [validation notes](../specs/lane-smash-v13-validation.md); generator 5 measured 173,216.08 and generator 4 147,760.88 with the same simulated rider. The scale has not changed between them: what changes is how much road carries sections, and from scoring 8 the sweet-spot bonus the simulated rider earns by holding the middle of every band. It uses 90 rpm cruise, cadence-band midpoint, 110 rpm bursts, resistance-dependent simulated watts, modest misses and gradual attack responses. Real sensor power and performance determine actual scores. Longer/shorter rides scale naturally.
 
 | Section | Conditions | Points |
 | --- | --- | --- |
@@ -125,6 +125,8 @@ The first shot charges during the final two preparation seconds and fires at zon
 
 A normal safe pass earns 3,600 points immediately (saved course ≤13: 1,800) on crossing `targetMeters + blast half-length + 1.5 m rider margin` (half-length 20 m adult / 10 m Kid), without waiting for impact. Its popup and pass sound happen then; the projectile and distant explosion keep their scheduled impact time. Resolution is locked, so neither the later explosion nor a slowdown can award again. Course 10 and earlier retain impact-time settlement. Holding behind earns zero points; either earns avoidance star credit. Rapid strikes count as hits. Sensor interruptions freeze the preparation, flight and drop timers. Per-shot records include the rapid trigger and original target where applicable. Old course snapshots retain the lane-1, two-second-charge/nine-second-flight behavior, and old dodge scoring remains versioned.
 
+Power Burst percentage uses Peloton-reported watts and measured cadence while in the required lane. Resistance influences adult rewards through measured watts; there is no separate lane or resistance multiplier. New Kid scoring 18 retains its easier 15 W /45 rpm charge threshold but uses the adult payout per percentage. For a six-road-second burst, 100% /200% /300% pays 5,040 /10,080 /15,120 points. Below 100% still earns zero, and there is no percentage cap. Kid star-credit weights remain unchanged.
+
 ## Stars
 
 Finish the full selected duration to receive stars: **25% = one, 60% = two, 90% = three**. Ended/interrupted attempts receive zero stars.
@@ -135,11 +137,11 @@ Every incoming shot adds 1,800 available target-credit points. Either safe dodge
 
 Stars measure target completion, not medical fitness, FTP or comparison with other riders.
 
-## Kid cadence targets (revision 22)
+## Kid cadence targets (revision 34)
 
-New Kid rides use 50% of each authored Pedal Speed minimum and maximum, rounded to the nearest whole rpm: warm-up 38–48, work lanes 1–2 43–53, lanes 3–4 35–45 and lanes 5–6 28–38. Scoring, the top prompt, local meter and gunfire all read these same saved endpoints. The sweet spot remains midpoint ±3 rpm. Named and random tracks use the same adjustment. Adult difficulties and old saved replays keep their original values.
+New Kid warm-up targets are **40–50 rpm**. Work targets are **50–60** in lanes 1–2, **45–55** in lanes 3–4 and **40–50** in lanes 5–6; current work sections occupy lanes 3–6. The sweet spot remains midpoint ±3 rpm. The saved event endpoints drive scoring, prompts, the local meter and gunfire together, for named and random tracks.
 
-The revision-22 change affects cadence eligibility, not measured sensors, road speed, spatial lengths or burst rewards. Revision 27 additionally halves Kid fixed bomb distance and blast depth. Riding at the lower targets naturally increases section and approach traversal time; the ride clock still ends at the selected duration. New Kid comparisons are separate from the former faster-target Kid rides.
+Saved `kidCadencePercent: 50` snapshots retain their original half-cadence targets: warm-up 38–48, then 43–53 /35–45 /28–38. Bomb pass requirements are unchanged at 42.5 /35 rpm for work lane pairs. Measured sensors, road-speed mapping, section lengths, attack deadlines and adult targets are unchanged.
 
 
 Revision 26 shows only committed ordinary sections, suppresses speculative geometry throughout Incoming Fire, and preserves a pending cooldown section’s exact type/targets/length. Hits remain −1,800 at most and hanging back earns zero; avoidance star credit remains 1,800. See [revision 26](../specs/lane-smash-v26.md).

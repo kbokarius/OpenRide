@@ -118,7 +118,7 @@ func refresh() -> void:
 	var event_id := str(event.get("eventId", ""))
 	var second := rules.elapsed_ms / 1000
 	var is_active := not event.is_empty() and rules.road_time_ms() >= int(event.startMs)
-	var res := float(rules.latest.get("resistance", NeonRules.TIERS[rules.tier]))
+	var res := float(rules.latest.get("resistance", rules.lane_band(0).x))
 	if second == _last_refresh_second and event_id == _event_id and is_active == _event_active and res == _last_resistance: return
 	_show_power_points = false
 	target.show()
@@ -131,7 +131,7 @@ func refresh() -> void:
 	var rpm := float(rules.latest.get("cadence", 0))
 	if rules.selected_lane < 0 and not rules.latest.is_empty():
 		heading.text = "OUTSIDE THE COURSE RANGE"
-		target.text = "Increase resistance to %d" % NeonRules.band(0, rules.tier).x if res < NeonRules.TIERS[rules.tier] else "Lower resistance to %d" % NeonRules.band(5, rules.tier).y
+		target.text = "Increase resistance to %d" % rules.lane_band(0).x if res < rules.lane_band(0).x else "Lower resistance to %d" % rules.lane_band(5).y
 		detail.text = "Points resume inside a lane"
 		return
 	if event.is_empty():
@@ -139,7 +139,7 @@ func refresh() -> void:
 		target.text = "Easy pedals to the finish"
 		detail.text = "Stay inside your resistance range"
 		return
-	var band := NeonRules.band(int(event.laneIndex), rules.tier)
+	var band := rules.lane_band(int(event.laneIndex))
 	var ahead := maxi(0, int(event.startMs) - rules.road_time_ms())
 	var state: Dictionary = rules.event_states[rules._event_cursor]
 	var active := ahead == 0
@@ -147,13 +147,13 @@ func refresh() -> void:
 	var choices := NeonCourse.choices(event)
 	var selected: int = int(state.choice)
 	if choices.size() > 1 and selected < 0:
-		var b := NeonRules.band(int(choices[1].laneIndex), rules.tier)
+		var b := rules.lane_band(int(choices[1].laneIndex))
 		heading.text = "%s · CHOOSE YOUR LINE" % prefix
 		target.text = "%d–%d  or  %d–%d resistance" % [band.x, band.y, b.x, b.y]
 		detail.text = "Flow lane  /  Surge lane +25% points"
 		return
 	if selected >= 0:
-		band = NeonRules.band(int(choices[selected].laneIndex), rules.tier)
+		band = rules.lane_band(int(choices[selected].laneIndex))
 	# Guidance follows the received position now; the scoring settle timer must not
 	# tell a rider already inside the target band to turn the knob out of it again.
 	var direction := "INCREASE RESISTANCE" if res < band.x else ("LOWER RESISTANCE" if res > band.y else "STAY IN THIS LANE")

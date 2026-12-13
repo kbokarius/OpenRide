@@ -6,7 +6,7 @@ func _lock(course: Dictionary, tier: String, lane: int, entry_rpm := 0.0) -> Neo
 	assert_array(rules.configure(NeonCourse.for_difficulty(course, tier), tier, 150)).is_empty()
 	rules.elapsed_ms = 57990
 	rules.distance_units = 1000 * 1000000
-	rules.latest = {"cadence": entry_rpm, "power": 150, "resistance": NeonRules.band_center(lane, tier)}
+	rules.latest = {"cadence": entry_rpm, "power": 150, "resistance": rules.lane_center(lane)}
 	rules.selected_lane = lane
 	rules.barrage.schedule = [{"barrageId": "lane-pace", "prepareMs": 51000, "startMs": 60000, "endMs": 95000, "laneIndex": lane, "slots": [0, 1]}]
 	rules.barrage.active = true
@@ -44,7 +44,7 @@ func test_same_pace_passes_a_heavy_lane_but_not_a_lighter_lane() -> void:
 			rules.score_units = 10000 * NeonRules.UNIT
 			var rpm := 37.5 if tier == "kid" else 75.0
 			for time in range(58000, 69000, 50):
-				rules.push_sample({"t": time, "seq": time + 1, "cadence": rpm, "power": 150, "resistance": NeonRules.band_center(lane, tier)})
+				rules.push_sample({"t": time, "seq": time + 1, "cadence": rpm, "power": 150, "resistance": rules.lane_center(lane)})
 				rules.advance(time + 50)
 			var shot: Dictionary = rules.barrage.current_shot()
 			assert_str(shot.outcome).is_equal("passed" if lane >= 4 else "hit")

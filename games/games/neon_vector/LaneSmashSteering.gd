@@ -25,10 +25,10 @@ var _snap_left := 0.0
 var _style: StyleBoxFlat
 
 
-static func position_for(resistance: float, tier: String) -> float:
+static func position_for(resistance: float, tier: String, kid_version := 2) -> float:
 	if not is_finite(resistance): return 2.0
-	var lane := NeonRules.clamped_lane_for(resistance, tier)
-	var band := NeonRules.band(lane, tier)
+	var lane := NeonRules.clamped_lane_for(resistance, tier, kid_version)
+	var band := NeonRules.band(lane, tier, kid_version)
 	return lane + lerpf(-TRAVEL, TRAVEL, clampf((resistance - band.x) / float(band.y - band.x), 0.0, 1.0))
 
 
@@ -40,11 +40,11 @@ static func target_for(rules: NeonRules) -> int:
 
 
 ## Nearby inner seam and warning strength. Does not modify sensor data, lane or scoring.
-static func edge_warning(resistance: float, tier: String) -> Vector2:
+static func edge_warning(resistance: float, tier: String, kid_version := 2) -> Vector2:
 	if not is_finite(resistance): return Vector2(-1, 0)
-	var current := NeonRules.lane_for(resistance, tier)
+	var current := NeonRules.lane_for(resistance, tier, kid_version)
 	if current < 0: return Vector2(-1, 0)
-	var band := NeonRules.band(current, tier)
+	var band := NeonRules.band(current, tier, kid_version)
 	var fraction := clampf((resistance - band.x) / float(band.y - band.x), 0, 1)
 	if current > 0 and fraction < EDGE_FRACTION:
 		return Vector2(current - 1, 1.0 - smoothstep(0.0, EDGE_FRACTION, fraction))
@@ -53,15 +53,15 @@ static func edge_warning(resistance: float, tier: String) -> Vector2:
 	return Vector2(-1, 0)
 
 
-func update(delta: float, resistance: float, tier: String, wanted_lane: int) -> void:
-	var edge := edge_warning(resistance, tier)
+func update(delta: float, resistance: float, tier: String, wanted_lane: int, kid_version := 2) -> void:
+	var edge := edge_warning(resistance, tier, kid_version)
 	var edge_fade := delta / EDGE_FADE_SECONDS if delta > 0 else 1.0
 	for i in 5: edge_weights[i] = move_toward(edge_weights[i], edge.y if i == int(edge.x) else 0.0, edge_fade)
 	target = wanted_lane if wanted_lane >= 0 and wanted_lane < 6 else -1
 	var valid := is_finite(resistance)
 	if valid:
-		var next_band := NeonRules.clamped_lane_for(resistance, tier)
-		var wanted := position_for(resistance, tier)
+		var next_band := NeonRules.clamped_lane_for(resistance, tier, kid_version)
+		var wanted := position_for(resistance, tier, kid_version)
 		if not _initialized or delta <= 0.0:
 			lane = wanted
 			_initialized = true
@@ -75,7 +75,7 @@ func update(delta: float, resistance: float, tier: String, wanted_lane: int) -> 
 	for i in 6: weights[i] = move_toward(weights[i], 1.0 if i == target else 0.0, fade)
 	var wanted_direction := 0
 	if target >= 0 and valid:
-		var band := NeonRules.band(target, tier)
+		var band := NeonRules.band(target, tier, kid_version)
 		wanted_direction = -1 if resistance > band.y else (1 if resistance < band.x else 0)
 	# Fade the old instruction before reversing it; no arrow flashes in the opposite direction.
 	if wanted_direction != direction:

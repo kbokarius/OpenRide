@@ -26,7 +26,7 @@ func _run(rules: NeonRules, end: int, cadence: int = 80, watts: int = 150, resis
 
 func test_all_resistance_boundaries_and_outside_are_exact() -> void:
 	for tier in NeonRules.TIERS:
-		var lo: int = NeonRules.TIERS[tier]
+		var lo := NeonRules.band(0, tier).x
 		assert_int(NeonRules.lane_for(lo - 1, tier)).is_equal(-1)
 		assert_int(NeonRules.lane_for(NeonRules.band(5, tier).y + 1, tier)).is_equal(-1)
 		for lane in 6:
@@ -144,6 +144,10 @@ func test_v1_comparison_identity_is_preserved_after_scoring_upgrade() -> void:
 
 func _bomb_course() -> Dictionary:
 	var course := NeonCourse.load_course("ls_10_01")
+	# A one-event collision fixture predates complete workout-cycle validation.
+	course.courseVersion = 14
+	course.generatorVersion = 11
+	course.barrages = []
 	course.events = [_event("cruise", 0, 600000, 0)]
 	course.hazards = [{"hazardId": "test-bomb", "hitMs": 60000, "laneIndex": 1, "penaltyPoints": 100}]
 	return course

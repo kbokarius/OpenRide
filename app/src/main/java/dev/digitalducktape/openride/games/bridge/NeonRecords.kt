@@ -119,6 +119,7 @@ class NeonRecords(
                 for (field in listOf("attemptId", "riderId", "comparisonKey")) put(field, data.getValue(field))
                 put("courseId", row.courseId); put("durationMs", course.getValue("durationMs"))
                 put("kidCadencePercent", course["kidCadencePercent"] ?: JsonPrimitive(100))
+                put("kidModeVersion", course["kidModeVersion"] ?: JsonPrimitive(1))
                 put("status", row.status); put("scoreUnits", row.scoreUnits); put("updatedMs", row.updatedMs)
                 for (field in listOf("difficulty", "referencePower", "scoreScale", "envelopeVersion", "laneBands")) {
                     result[field]?.let { put(field, it) }
@@ -144,7 +145,7 @@ class NeonRecords(
             require(status in setOf("pending", "completed", "ended", "interrupted"))
             require(status != "completed" || elapsed == duration)
             val scoringVersion = result["scoringVersion"]?.jsonPrimitive?.int ?: 1
-            require(scoringVersion in 1..17)
+            require(scoringVersion in 1..18)
             val earned = if (scoringVersion >= 4) result.getValue("earnedScoreUnits").jsonPrimitive.long else score
             val penalty = if (scoringVersion >= 4) result.getValue("penaltyUnits").jsonPrimitive.long else 0L
             require(earned in 0..10_000_000_000_000L && penalty in 0..earned && earned - penalty == score)

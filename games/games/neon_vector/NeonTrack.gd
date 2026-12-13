@@ -207,8 +207,8 @@ func _fit() -> void:
 
 func update_view(delta: float) -> void:
 	if rules and rules._configured and space:
-		var raw := float(rules.latest.get("resistance", NeonRules.TIERS[rules.tier]))
-		steering.update(delta, raw, rules.tier, LaneSmashSteering.target_for(rules))
+		var raw := float(rules.latest.get("resistance", rules.lane_band(0).x))
+		steering.update(delta, raw, rules.tier, LaneSmashSteering.target_for(rules), rules.kid_mode_version)
 		visual_lane = steering.lane
 		space.set_lane_guidance(steering.weights)
 		motion = rules.elapsed_ms / 1000.0
@@ -340,7 +340,7 @@ func _dock(accent: Color) -> void:
 		target_lane = int(event.laneIndex)
 		target_color = GOLD if event.type in ["cruise", "pickup"] else (HOLD if event.type == "hold" else CHARGE)
 	for lane in 6:
-		var band := NeonRules.band(lane, rules.tier)
+		var band := rules.lane_band(lane)
 		var rect := Rect2(left + lane * (CELL.x + CELL_GAP), DOCK_TOP, CELL.x, CELL.y)
 		var selected := lane == rules.selected_lane
 		draw_style_box(_cell_styles[1 if selected else 0], rect)

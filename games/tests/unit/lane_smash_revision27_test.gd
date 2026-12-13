@@ -9,7 +9,7 @@ func _locked(rpm: float, tier := "hard", lane := 2) -> NeonRules:
 	assert_array(rules.configure(NeonCourse.for_difficulty(course, tier), tier, 150)).is_empty()
 	rules.elapsed_ms = 57990
 	rules.distance_units = 1000 * 1000000
-	rules.latest = {"cadence": rpm, "power": 150, "resistance": NeonRules.band_center(lane, tier)}
+	rules.latest = {"cadence": rpm, "power": 150, "resistance": rules.lane_center(lane)}
 	rules.selected_lane = lane
 	rules.barrage.schedule = [{"barrageId": "fixed", "prepareMs": 51000, "startMs": 60000, "endMs": 95000, "laneIndex": lane, "slots": [0, 1]}]
 	rules.barrage.active = true
@@ -35,7 +35,11 @@ func test_every_track_and_seed_has_one_easier_recovery_after_two_or_three_work_s
 		var ids: Array = LaneSmashCatalog.tracks(minutes).map(func(row): return row.id)
 		for seed_value in [1, 7, 9187, 2147483646]: ids.append(LaneSmashCatalog.random_id(minutes, seed_value))
 		for id: String in ids:
-			var course := NeonCourse.load_course(id)
+			# This suite pins the released two/three-section work groups.
+			# New burst-density layouts are covered by the current catalog suite.
+			var course := preload("res://tests/fixtures/catalog_v14.gd").load_track(id)
+			course.courseVersion = 15
+			course.generatorVersion = 12
 			assert_array(NeonCourse.validate(course)).is_empty()
 			var works := 0
 			var last_lane := -1
@@ -66,7 +70,7 @@ func _ride_shot(rules: NeonRules, rpm: float, until := 69000, lane := -1, frame_
 		clock = end
 		while next_sample < end:
 			rules.push_sample({"t": next_sample, "seq": next_sample + 1, "cadence": rpm, "power": 150,
-				"resistance": NeonRules.band_center(rules.barrage.target_lane() if lane < 0 else lane, rules.tier)})
+				"resistance": rules.lane_center(rules.barrage.target_lane() if lane < 0 else lane)})
 			next_sample += 50
 		rules.advance(end)
 
@@ -186,7 +190,7 @@ func test_fixed_gauge_and_top_prompt_agree_from_lock_and_show_recovery_as_easy()
 	rules.events = [{"eventId": "recovery", "role": "recovery", "type": "cruise", "startMs": 0, "endMs": 15000, "laneIndex": 2}]
 	rules._event_cursor = 0
 	rules.distance_units = 0
-	rules.latest.resistance = NeonRules.band_center(2, "kid")
+	rules.latest.resistance = rules.lane_center(2)
 	rules.selected_lane = 2
 	status.refresh()
 	assert_str(status.heading.text).is_equal("NOW · RECOVERY")

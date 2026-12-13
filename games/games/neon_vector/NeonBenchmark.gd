@@ -17,15 +17,16 @@ static func matches(row: Dictionary, rules: NeonRules, rider: String, exact_key 
 		and int(row.get("scoreScale", -1)) == rules.score_scale \
 		and int(row.get("envelopeVersion", -1)) == NeonRules.ENVELOPE_VERSION \
 		and int(row.get("kidCadencePercent", 100)) == int(rules.course.get("kidCadencePercent", 100)) \
-		and _same_bands(row.get("laneBands", []), rules.tier)
+		and int(row.get("kidModeVersion", 1)) == rules.kid_mode_version \
+		and _same_bands(row.get("laneBands", []), rules)
 
 
-static func _same_bands(bands: Array, tier: String) -> bool:
+static func _same_bands(bands: Array, rules: NeonRules) -> bool:
 	# JSON numbers are floats; Godot nested Array equality also compares numeric types.
 	if bands.size() != 6: return false
 	for lane in 6:
 		if not bands[lane] is Array or bands[lane].size() != 2: return false
-		var band := NeonRules.band(lane, tier)
+		var band := rules.lane_band(lane)
 		if float(bands[lane][0]) != band.x or float(bands[lane][1]) != band.y: return false
 	return true
 

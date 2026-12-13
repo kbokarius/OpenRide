@@ -1,6 +1,6 @@
 # Current gameplay and presentation parameters
 
-Verified against revision-33 source; see [build 40 verification and installation](../specs/lane-smash-v33.md). This is a tuning reference; [Rules](RULES.md) explains behavior, [Presentation](PRESENTATION.md) explains the look/audio, and [Architecture](ARCHITECTURE.md) explains ownership and persistence.
+Verified against [revision-34 source](../specs/lane-smash-v34.md). Signed build 41 is installed on the Peloton; existing ride data is preserved. This is a tuning reference; [Rules](RULES.md) explains behavior, [Presentation](PRESENTATION.md) explains the look/audio, and [Architecture](ARCHITECTURE.md) explains ownership and persistence.
 
 ## Units and release state
 
@@ -8,8 +8,8 @@ Verified against revision-33 source; see [build 40 verification and installation
 - **Active seconds** are the ride clock. Stopping pedalling consumes them; a sensor interruption freezes them.
 - **Road seconds** are distance divided by the maximum rules speed, 60 km/h. One road-second is 16⅔ rules-metres, drawn as 50 world metres. At a constant cadence below 140 rpm, actual seconds = road seconds × 140 / rpm. At zero cadence the road does not advance. Section lengths and mine spacing use road time; attack timers and the final-minute cooldown use active time.
 - The model uses design units, multiplied by `LaneSmashBike.SCALE = 1.3`. These dimensions describe game geometry, not a real motorcycle specification.
-- Current source rules: course **20**, generator **16**, scoring **17**, envelope **1**. Bomb clearance uses the centre of the upper half of the adult Pedal Speed band (75% through it), halved for Kid. Course 16 retains scoring 15 and midpoint targets. Course 17 keeps its generator-14 layout. Build 37 performs a second explicitly requested one-time Android score/ghost reset via Room 10→11; later updates keep new records. Course 15 retains scoring 14 and 90/75 rpm fixed paces. Course 14 retains scoring 13 and adaptive shots. Course 13 retains scoring 12. Course 12 retains scoring 11 and mine-free gaps; course 11 retains scoring 10; older saved snapshots and histories remain readable. Kid and all adult resistance bands are unchanged.
-- Target signed APK: **40 / 1.2.0-lane-smash.33**. See [validation and installation status](../specs/lane-smash-v33.md).
+- Current source rules: course **20**, generator **16**, scoring **18 for new Kid rides / 17 for adults**, envelope **1**. Bomb clearance uses the centre of the upper half of the adult Pedal Speed band (75% through it), halved for Kid. Course 16 retains scoring 15 and midpoint targets. Course 17 keeps its generator-14 layout. Build 37 performs a second explicitly requested one-time Android score/ghost reset via Room 10→11; later updates keep new records. Course 15 retains scoring 14 and 90/75 rpm fixed paces. Course 14 retains scoring 13 and adaptive shots. Course 13 retains scoring 12. Course 12 retains scoring 11 and mine-free gaps; course 11 retains scoring 10; older saved snapshots and histories remain readable. New Kid snapshots carry `kidModeVersion: 2`; old Kid snapshots and all adult resistance bands remain unchanged.
+- Installed signed APK: **41 / 1.2.0-lane-smash.34**. See [validation and installation status](../specs/lane-smash-v34.md).
 
 ## Course generation and pacing
 
@@ -36,7 +36,9 @@ Source: [LaneSmashCatalog.gd](../../games/games/neon_vector/LaneSmashCatalog.gd)
 | Cooldown | Requested at 60 active seconds remaining; finish an active section before changing lanes. An already-announced approach keeps its exact section type, cadence limits and full length before stepping down by at most three lanes. Then descend toward lane 1 with Collect-only cooldown sections and no mines or gunfire |
 | Boundary exception | The fixed ride finish can end a section; attack and cooldown handoffs no longer shorten an active section. Very slow/stopped riding can reduce the available cooldown time |
 | Road length | `minutes × 1,000 + 300` rules-metres; sufficient for the 140-rpm speed cap |
-| Latest full-course audit | Revision 32: 232 full rides / 72.5 simulated hours across all three densities, every named track and 16 random seeds at adult/Kid paces; eight extra speed traces; all six mappings. Zero failures or target-following mine hits. Nightfall longest empty approach 19.4 s adult /38.2 s Kid. Encountered 1,352 adult /538 Kid bursts. Lane-visit caps remain 80/160 actual seconds in these traces, not guarantees while stopped |
+| Previous adult/Kid full-course audit | Revision 32: 232 full rides / 72.5 simulated hours across all three densities, every named track and 16 random seeds at adult/Kid paces; eight extra speed traces; all six mappings. Zero failures or target-following mine hits. Nightfall longest empty approach 19.4 s adult /38.2 s Kid. Encountered 1,352 adult /538 Kid bursts. Lane-visit caps remain 80/160 actual seconds in these traces, not guarantees while stopped |
+
+Revision 34 re-audited all 116 Kid tracks (36.25 simulated hours), four extra speed traces and all six resistance mappings: zero failures. The traces encountered 590 bursts, 778 recoveries and 435 replacement attacks; Nightfall’s longest empty approach was 31.55 seconds at the simulated Kid pace. Adult layouts and targets are unchanged.
 
 ## Resistance, cadence and guidance
 
@@ -44,14 +46,14 @@ Source: [NeonRules.gd](../../games/games/neon_vector/NeonRules.gd) (`lane_step`,
 
 | Parameter | Current value |
 | --- | --- |
-| Difficulty ranges | **Kid 0–20**; Light 15–56; Moderate 20–61; Hard 25–66; Challenging 30–71; Extreme 35–76 |
+| Difficulty ranges | **Kid 7–27**; Light 15–56; Moderate 20–61; Hard 25–66; Challenging 30–71; Extreme 35–76 |
 | Default difficulty | Challenging |
 | Adult lane resistance | Seven inclusive integer values each; lane `n` begins at tier minimum + `7 × (n−1)` |
-| Kid lane step | **3.5**, exactly 50% of the ordinary 7; starts at sensor resistance 0 |
-| Kid lanes 1–6 | **0–3 / 4–6 / 7–10 / 11–13 / 14–17 / 18–20**; alternating four/three integer readings, no gaps or overlaps |
-| Kid interval formula | Lane `n`: `ceil((n−1) × 3.5)` through `ceil(n × 3.5) − 1`; values outside 0–20 do not score |
-| Kid scope | Resistance 0–20 plus 50% Pedal Speed targets on new rides, rounded to nearest whole rpm. Same track geometry and speed mapping; scoring 17 uses a 15 W /45 rpm burst reference, scaled from the internal 150 W adult reference. Scoring 14 additionally halves fixed bomb clearance distance and blast depth. No automatic physical-knob adjustment. |
-| Kid cadence | Warm-up **38–48 rpm**; work lanes 1–2 **43–53**, lanes 3–4 **35–45**, lanes 5–6 **28–38**. Sweet spot remains midpoint ±3 rpm. Saved older rides keep their original bands. |
+| Kid lane step | **3.5**, exactly 50% of the ordinary 7; starts at sensor resistance 7 |
+| Kid lanes 1–6 | **7–10 / 11–13 / 14–17 / 18–20 / 21–24 / 25–27**; alternating four/three integer readings, no gaps or overlaps |
+| Kid interval formula | Lane `n`: `ceil(7 + (n−1) × 3.5)` through `ceil(7 + n × 3.5) − 1`; values outside 7–27 do not score |
+| Kid scope | New snapshots use `kidModeVersion: 2`: resistance 7–27 and explicit cadence bands. Charge still uses 15 W /45 rpm; scoring 18 pays adult points per percentage while preserving the Kid star-credit weight. Same geometry, speed mapping and half-size bomb clearance/blast depth. No physical-knob adjustment. Older Kid snapshots retain 0–20 and their original targets/rewards. |
+| Kid cadence | Warm-up **40–50 rpm**; work lanes 1–2 **50–60**, lanes 3–4 **45–55**, lanes 5–6 **40–50**. Sweet spot remains midpoint ±3 rpm. Saved older rides keep their original bands. |
 | Selector order | First row Kid / Light / Moderate; second row Hard / Challenging / Extreme; same existing button style, 34 px type, 120 px minimum height, 24 px gaps |
 | Lane settling | 100 ms before scoring in a new lane; saved course ≤13 retains 150 ms |
 | Work cadence, lanes 1–2 | 85–105 rpm |
@@ -157,7 +159,7 @@ Source: [PointRollup.gd](../../games/framework/ui/PointRollup.gd), [Hud.gd](../.
 | Full-pass charge at constant input | `100 × (watts / reference watts) × (min(rpm, 140) / reference rpm)`; assumes every part of the section is ridden in the settled target lane at ≥20 rpm |
 | Burst baseline | Adult 150 W at 90 rpm; Kid 15 W at 45 rpm. Internal fixed defaults, not a user FTP setting |
 | Burst goal / precision | Integer W × milli-rpm × micrometres; goal uses exact rounded start/end positions. Each boundary tick is clipped before cooldown or attack handoffs |
-| Burst points / stars | Above threshold retains 18 points per five speed-weighted joules. Below threshold zero star credit; once unlocked, star credit reflects valid target-lane distance, capped at the 100% base. Surplus output cannot replace missed lane credit |
+| Burst points / stars | Adults and saved Kid rides retain 18 points per five speed-weighted joules above threshold. New Kid pays the same points as Challenging at the same percentage: a six-road-second section pays 5,040 /10,080 /15,120 at 100% /200% /300%, 20× its old Kid payout. Star weights stay at the original Kid baseline. Below threshold zero star credit; once unlocked, star credit reflects valid target-lane distance, capped at the 100% base. Surplus output cannot replace missed lane credit |
 | Burst percentage HUD | Number-only display, 280 ×180 stage-pixel placement bounds; rounded translucent dark backing (76% opacity, 28 px corners, 1 px tinted border); no bar, ticks or secondary text; same bounded beside-bike anchor as cadence/bombs, 132 px bike clearance. Preview ≤900 active ms; rise follows at 14/s; final settles in 0.18 s; result held 1.35 s, then fades |
 | Burst colors / finish | Cyan `#69d8ff` at 0 → mint `#7aefc5` at 100 → amber `#ffd479` at 200 → violet `#ed91ff` at 300 → periwinkle `#c1b8ff` at 450 → ice `#e2f8ff` at 600 → white at 900+. Numbers/points remain uncapped. Success zoom grows from 8% to 18%, plus expanding arc. Under 100 ends red with no success pop; Reduced motion disables zoom/arc |
 | Representative 20-minute calibration | Revision 26 mean 163,872.4; range 147,649–178,043 across 25 Challenging tracks with the documented simulated rider; no fixed score normalization |
@@ -198,7 +200,7 @@ Visual verification: native riding view and rear three-quarter close-up rendered
 | --- | --- |
 | Previous best | Highest completed compatible score for this rider, track, duration and difficulty |
 | Score to beat | Displayed whole-number best + 1 point |
-| Version boundary | Same point scale, envelope, reference power, six resistance bands and Kid cadence percentage; an older comparison key is explicitly labeled |
+| Version boundary | Same point scale, envelope, reference power, six resistance bands, Kid cadence percentage and Kid mode version; an older comparison key is explicitly labeled |
 | Countdown | Existing countdown starts advancing only after benchmark/trace loading completes |
 | Preview block | 1120 × 174 logical px; 36 px previous score, 52 px goal, 30 px explanation |
 | Ghost samples | Existing 100 ms recording; interpolate distance/lane and derive cadence between samples |
