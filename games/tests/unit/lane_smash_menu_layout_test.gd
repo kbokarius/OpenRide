@@ -60,8 +60,8 @@ func test_selector_targets_text_and_columns() -> void:
 	assert_int(screen.tier_buttons.size()).is_equal(6)
 	assert_str(screen.tier_buttons.kid.text).is_equal("Kid")
 	screen._pick_tier("kid")
-	assert_str(screen.range_label.text).is_equal("0–20 ACROSS SIX LANES")
-	assert_int(screen.course.events[1].cadenceMin).is_equal(38)
+	assert_str(screen.range_label.text).is_equal("7–27 ACROSS SIX LANES")
+	assert_int(screen.course.events[1].cadenceMin).is_equal(40)
 	var kid_rules := NeonRules.new()
 	kid_rules.configure(screen.course, "kid", 150)
 	assert_str(screen._score_text(str(screen.course.courseId))).is_equal(NeonBenchmark.menu_text(NeonBenchmark.select(screen._progress.get("trackStats", {}), kid_rules, screen.rider_id)))
@@ -149,6 +149,25 @@ func _touch_drag(from: Vector2, to: Vector2, steps := 8) -> void:
 	up.pressed = false
 	get_viewport().push_input(up, true)
 	await get_tree().process_frame
+
+
+func test_scrolling_settings_from_the_ghost_switch_does_not_disable_replays() -> void:
+	var screen := await _screen()
+	var info := GameRegistry.info("neon_vector")
+	assert_bool(GameOptions.set_value(info, "ghost", "on", screen.rider_id)).is_true()
+	screen._open_extras()
+	for i in 6: await get_tree().process_frame
+	var row := screen._panel.find_child("Option_ghost", true, false) as OptionRow
+	var scroll := screen._panel_drag.scroll
+	scroll.scroll_vertical = int(row.position.y - 330)
+	await get_tree().process_frame
+	var from := row.segmented.buttons[1].get_global_rect().get_center()
+	assert_bool(scroll.get_global_rect().has_point(from)).is_true()
+	var before := scroll.scroll_vertical
+	await _touch_drag(from, from - Vector2(0, 110))
+	assert_int(scroll.scroll_vertical).is_greater(before)
+	assert_str(row.segmented.value).is_equal("on")
+	assert_str(GameOptions.get_value(info, "ghost", screen.rider_id)).is_equal("on")
 
 
 func test_the_track_library_scrolls_when_the_finger_starts_on_a_card() -> void:

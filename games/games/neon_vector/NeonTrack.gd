@@ -23,6 +23,7 @@ const CELL := Vector2(236, 76)
 const CELL_GAP := 28.0
 const DOCK_TOP := 928.0
 const PROGRESS_Y := 1050.0
+const GHOST_INK := Color("9feaff")
 const CHIP_AT := Vector2(MARGIN, 196)
 ## 3D view resolution as a share of the screen, by tier. The tablet is fill-rate bound
 ## (docs/GAMES.md), so fewer pixels is the lever that matters; the HUD always stays sharp.
@@ -50,10 +51,11 @@ var ghost_delta := 0
 var ghost_distance := -1.0
 var ghost_gap := 0.0
 var ghost_cadence := 80.0
+var ghost_available := false
 var ghost_visible := false
 var ghost_opacity := 1.0
 var ghost_notice := ""
-var ghost_different_version := false
+var _best_label := ""
 var _text_second := -1
 var _speed_text := ""
 var _ghost_text := ""
@@ -71,6 +73,11 @@ var _bloom_materials: Array[ShaderMaterial] = []
 var _look: LaneSmashMenuTheme
 var _cell_styles: Array[StyleBoxFlat] = []
 var _chip_style: StyleBoxFlat
+var _ghost_style: StyleBoxFlat
+var _ghost_body := PackedVector2Array([
+	Vector2(-23, -6), Vector2(-10, -4), Vector2(-4, -9), Vector2(6, -8),
+	Vector2(13, -12), Vector2(21, -3), Vector2(12, -3), Vector2(5, 8),
+	Vector2(-6, 8), Vector2(-10, 1), Vector2(-20, -2)])
 var _style_world := ""
 var _font: Font
 var _caps: Font
@@ -205,6 +212,43 @@ func _fit() -> void:
 	queue_redraw()
 
 
+func set_benchmark(best: Dictionary, different_version: bool) -> void:
+	_best_label = ""
+	if not best.is_empty():
+		var score := HudTheme.grouped(int(best.scoreUnits) / NeonRules.UNIT)
+		_best_label = ("PRIOR BEST " if different_version else "BEST RIDE ") + score
+	set_ghost_state(false, false, "")
+	_text_second = -1
+
+
+func set_ghost_state(available: bool, enabled: bool, notice: String) -> void:
+	# React to switches and recording boundaries immediately. Keep numeric changes at 1 Hz.
+	var show_bike := available and enabled
+	if ghost_available != available or ghost_visible != show_bike or ghost_notice != notice:
+		_text_second = -1
+	ghost_available = available
+	ghost_visible = show_bike
+	ghost_notice = notice
+
+
+func _comparison_text() -> String:
+	if not ghost_available:
+		if _best_label.is_empty():
+			return ghost_notice if not ghost_notice.is_empty() else "TURN RESISTANCE TO CHANGE LANES"
+		return _best_label if ghost_notice.is_empty() else _best_label + "  ·  " + ghost_notice
+	var position_text := "GHOST OFF"
+	if ghost_visible:
+		position_text = "GHOST ALONGSIDE"
+		if absf(ghost_gap) > 1.4:
+			var feet := absf(ghost_gap) * NeonSpace.STRETCH * 3.28084
+			position_text = "GHOST %.0f FT %s" % [feet, "AHEAD" if ghost_gap > 0 else "BEHIND"]
+	var difference := "TIED ON POINTS"
+	if ghost_delta != 0:
+		difference = "YOU %s%s PTS" % ["+" if ghost_delta > 0 else "", HudTheme.grouped(ghost_delta)]
+	var prefix := _best_label + "  ·  " if not _best_label.is_empty() else ""
+	return prefix + position_text + "  ·  " + difference
+
+
 func update_view(delta: float) -> void:
 	if rules and rules._configured and space:
 		var raw := float(rules.latest.get("resistance", rules.lane_band(0).x))
@@ -252,9 +296,7 @@ func update_view(delta: float) -> void:
 			# to one, so the bike really does cover that ground on screen.
 			var scale := NeonSpace.STRETCH
 			_speed_text = "%.0f mph  ·  %.2f mi" % [rules.speed_kph * scale / 1.609344, rules.road_distance() * scale / 1609.344]
-			var position_text := "%.0f ft ahead" % (ghost_gap * scale * 3.28084) if ghost_gap > 1.4 else ("%.0f ft behind" % (-ghost_gap * scale * 3.28084) if ghost_gap < -1.4 else "alongside")
-			_ghost_text = "%s  %s  ·  %+d PTS" % ["PRIOR BEST" if ghost_different_version else "BEST RIDE", position_text, ghost_delta] if ghost_visible else "TURN RESISTANCE TO CHANGE LANES"
-			if not ghost_notice.is_empty(): _ghost_text = ghost_notice
+			_ghost_text = _comparison_text()
 	queue_redraw()
 
 
@@ -293,7 +335,7 @@ func _draw() -> void:
 				break
 	draw_string(_caps, Vector2(MARGIN, PROGRESS_Y - 12), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, MUTED)
 	var hint_width := _caps.get_string_size(_ghost_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-	draw_string(_caps, Vector2(right - hint_width, PROGRESS_Y - 12), _ghost_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, WHITE if ghost_visible else MUTED)
+	draw_string(_caps, Vector2(right - hint_width, PROGRESS_Y - 12), _ghost_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, WHITE if ghost_available or not _best_label.is_empty() else MUTED)
 
 
 func _styles(accent: Color) -> void:
@@ -306,6 +348,7 @@ func _styles(accent: Color) -> void:
 		_cell_styles.append(style)
 	_chip_style = _look._shape(LaneSmashMenuTheme.SURFACE, Color(accent, 0.34), 1)
 	_chip_style.border_width_left = 3
+	_ghost_style = _look._shape(Color.TRANSPARENT, Color.TRANSPARENT, 1, 8)
 
 
 ## The track chip under the ride panel: the track's name, then speed and distance.
@@ -352,6 +395,37 @@ func _dock(accent: Color) -> void:
 		var range_text := "%d–%d" % [band.x, band.y]
 		var range_width := _digits.get_string_size(range_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x
 		draw_string(_digits, Vector2(rect.position.x + 60 + (rect.size.x - 60 - range_width) * 0.5, rect.position.y + 52), range_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38, WHITE if selected else MUTED)
+	var marker_alpha := ghost_marker_alpha()
+	if marker_alpha > 0.01:
+		_ghost_marker(left + CELL.x * 0.5 + ghost_lane * (CELL.x + CELL_GAP), marker_alpha)
+
+
+## Crossfade to a lane marker when the projection overlaps us, leaves the frame or
+## fades into the distance. Missing samples fade both representations together.
+func ghost_marker_alpha() -> float:
+	if not ghost_visible or ghost_lane < 0.0 or ghost_lane > 5.0: return 0.0
+	if not space.ghost.visible: return ghost_opacity
+	var at := space.ghost.global_position + space.ghost.global_basis.y * 0.9
+	if space.camera.is_position_behind(at): return ghost_opacity
+	var point := Stage.from_view(space.camera.unproject_position(at), Vector2(view.size))
+	var edge := minf(minf(point.x, HudTheme.W - point.x), minf(point.y, DOCK_TOP - point.y))
+	var visible_fraction := smoothstep(0.05, 0.55, space.ghost_view_alpha) * smoothstep(0.0, 60.0, edge)
+	return ghost_opacity * (1.0 - visible_fraction)
+
+
+func _ghost_marker(x: float, alpha: float) -> void:
+	var ink := Color(GHOST_INK, alpha)
+	_ghost_style.bg_color = Color(LaneSmashMenuTheme.SURFACE, alpha * 0.94)
+	_ghost_style.border_color = Color(GHOST_INK, alpha * 0.55)
+	draw_set_transform(Vector2(x - 45.0, DOCK_TOP - 42.0))
+	draw_style_box(_ghost_style, Rect2(-36, -21, 162, 42))
+	for wheel in [-15, 16]:
+		draw_circle(Vector2(wheel, 6), 7, ink, false, 3, true)
+	draw_colored_polygon(_ghost_body, ink)
+	draw_line(Vector2(9, -6), Vector2(16, 6), ink, 3, true)
+	draw_line(Vector2(-15, 6), Vector2(0, 4), ink, 3, true)
+	draw_string(_caps, Vector2(34, 8), "GHOST", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, ink)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## The floating points label of the latest section, mine or shot, kept inside the play area.

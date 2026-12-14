@@ -372,7 +372,7 @@ func test_clock_reads_minutes_then_hours() -> void:
 	assert_str(LaneSmashMusicPanel.clock(4935.4)).is_equal("1:22:15")
 
 
-func test_ride_audio_menu_keeps_both_switches_and_fits_below_its_button() -> void:
+func test_ride_settings_keep_all_switches_and_fit_below_the_button() -> void:
 	var controls: LaneSmashAudioControls = auto_free(LaneSmashAudioControls.new())
 	controls.info = GameRegistry.info("neon_vector")
 	add_child(controls)
@@ -382,6 +382,8 @@ func test_ride_audio_menu_keeps_both_switches_and_fits_below_its_button() -> voi
 	controls.pressed.emit()
 	await _frames(4)
 	assert_bool(controls.panel.visible).is_true()
+	assert_str(controls.text).is_equal("Settings")
+	assert_bool(controls.rows.has("ghost")).is_true()
 	assert_bool(controls.rows.has("music") and controls.rows.has("sfx")).is_true()
 	assert_object(controls.music_panel).is_not_null()
 	assert_int(controls.music_panel.track_buttons.size()).is_equal(3)
@@ -391,8 +393,12 @@ func test_ride_audio_menu_keeps_both_switches_and_fits_below_its_button() -> voi
 	assert_float(rect.position.x).is_greater_equal(0.0)
 	assert_float(rect.size.y).is_less_equal(520.0)
 	assert_float(rect.end.y).is_less_equal(890.0)
-	for key in ["music", "sfx"]:
+	for key in ["music", "sfx", "ghost"]:
 		for button: Button in controls.rows[key].segmented.buttons: assert_float(button.size.y).is_greater_equal(72.0)
+	controls.rows.ghost.segmented.pick("off")
+	assert_str(GameOptions.get_value(controls.info, "ghost", controls.rider_id)).is_equal("off")
+	assert_str(GameOptions.get_value(controls.info, "ghost", "other")).is_equal("on")
+	assert_bool(Jukebox.is_playing()).is_true()
 	controls.rows.music.segmented.pick("off")
 	await _frames(3)
 	assert_bool(AudioDirector.user_music_enabled).is_false()

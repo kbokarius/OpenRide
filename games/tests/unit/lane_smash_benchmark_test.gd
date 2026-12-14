@@ -113,4 +113,26 @@ func test_preview_shows_best_target_earlier_version_and_ghost_setting() -> void:
 	card.show_benchmark({"best": {}}, true, false)
 	assert_str(card.target_label.text).is_equal("Set your first high score")
 
+func test_best_stays_on_hud_in_a_recording_gap_and_clears_for_another_rider() -> void:
+	_save(_rules(), 154321)
+	var game: Game = auto_free(load("res://games/neon_vector/NeonVector.gd").new())
+	game.rules = _rules()
+	game.track = auto_free(NeonTrack.new())
+	game.track.rules = game.rules
+	add_child(game.track)
+	game._rider = "1"
+	var reply: Dictionary = await game._load_benchmark()
+	assert_bool(reply.ok).is_true()
+	game.rules.elapsed_ms = 10000
+	game._update_ghost()
+	game.track.update_view(0)
+	assert_str(game.track._ghost_text).contains("BEST RIDE 154,321").contains("GHOST RECORDING UNAVAILABLE")
+	assert_bool(game.track._ghost_text.contains("PTS")).is_false()
+	game._rider = "2"
+	reply = await game._load_benchmark()
+	assert_bool(reply.ok).is_true()
+	game._update_ghost()
+	game.track.update_view(0)
+	assert_str(game.track._ghost_text).is_equal("TURN RESISTANCE TO CHANGE LANES")
+
 # End of suite.

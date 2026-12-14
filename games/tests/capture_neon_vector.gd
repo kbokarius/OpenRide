@@ -49,7 +49,7 @@ func _run() -> void:
 	var track = load("res://games/neon_vector/NeonTrack.gd").new()
 	track.rules = rules
 	track.visual_lane = rules.selected_lane
-	track.ghost_visible = true
+	track.set_ghost_state(true, true, "")
 	track.ghost_lane = maxi(0, rules.selected_lane - 1)
 	track.ghost_delta = 120
 	root.add_child(track)

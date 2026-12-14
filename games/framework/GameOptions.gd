@@ -9,6 +9,9 @@ extends RefCounted
 ## Lane Smash music/SFX use one shared device section, independent of rider or screen.
 
 const AUDIO_SECTION := "shared/lane_smash_audio"
+const SETTINGS_SECTION := "shared/lane_smash_settings"
+## Independent of the APK version. Later upgrades keep choices made after build 42.
+const DEFAULTS_REVISION := 1
 
 const DEFAULT_PATH := "user://game_options.cfg"
 
@@ -91,6 +94,36 @@ static func reload() -> void:
 
 static func _section(game_id: String, rider_id: String) -> String:
 	return "%s/%s" % [rider_id, game_id]
+
+
+## Run before Android's first audio or ride preference read. Removing the overrides
+## lets both existing and new riders use the defaults declared by Lane Smash.
+static func restore_lane_smash_defaults_once() -> Error:
+	var config := ConfigFile.new()
+	if FileAccess.file_exists(path):
+		var load_error := config.load(path)
+		if load_error != OK: return load_error
+	if int(config.get_value(SETTINGS_SECTION, "defaults_revision", 0)) >= DEFAULTS_REVISION:
+		return OK
+	for section in config.get_sections():
+		if section.ends_with("/neon_vector"):
+			# Include legacy per-rider audio keys so they cannot re-import a stale mute.
+			for key in ["ghost", "motion", "graphics", "music", "sfx"]:
+				if config.has_section_key(section, key): config.erase_section_key(section, key)
+		elif section in [AUDIO_SECTION, GRAPHICS_SECTION]:
+			config.erase_section(section)
+	config.set_value(SETTINGS_SECTION, "defaults_revision", DEFAULTS_REVISION)
+	# Publish the defaults and their marker together, even on a clean install.
+	var temporary := path + ".tmp"
+	var error := config.save(temporary)
+	if error != OK: return error
+	error = DirAccess.rename_absolute(temporary, path)
+	if error != OK:
+		DirAccess.remove_absolute(temporary)
+		return error
+	_file = config
+	_loaded_path = path
+	return OK
 
 
 static func _config() -> ConfigFile:

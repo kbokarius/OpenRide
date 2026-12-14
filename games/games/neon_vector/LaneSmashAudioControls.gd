@@ -1,11 +1,11 @@
 class_name LaneSmashAudioControls
 extends Button
-## A compact in-ride audio menu. Opening it never changes the ride clock or pause state.
+## In-ride settings. Opening the panel never changes the ride clock or pause state.
 ##
-##   Audio (Button, in the HUD's button row)
+##   Settings (Button, in the HUD's button row)
 ##   └ AudioPanel (PanelContainer, drops below the button, right-aligned to the HUD margin)
 ##     └ Margin › VBox
-##       ├ Header: "AUDIO", Done
+##       ├ Header: Best-ride ghost (On / Off), Done
 ##       ├ Option_music (On / Off)
 ##       ├ MusicPanel (now playing, track picker, seek slider)
 ##       ├ Option_sfx (On / Off)
@@ -26,7 +26,7 @@ var error_label: Label
 
 func _ready() -> void:
 	name = "LaneSmashAudio"
-	text = "Audio"
+	text = "Settings"
 	custom_minimum_size = Vector2(160, 86)
 	look.style_button(self, GameTheme.SECONDARY)
 	add_theme_font_size_override("font_size", 34)
@@ -52,15 +52,14 @@ func _ready() -> void:
 	box.add_theme_constant_override("separation", SEPARATION)
 	margin.add_child(box)
 	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", int(HubTheme.GAP))
 	box.add_child(header)
-	var title := look.label("AUDIO", 34)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title)
-	var close := look.button("Done", _close, GameTheme.SECONDARY)
-	close.custom_minimum_size = Vector2(150, 72)
-	close.add_theme_font_size_override("font_size", 30)
-	header.add_child(close)
 	var inner := PANEL_WIDTH - 2 * PADDING
+	var close := look.button("Done", _close, GameTheme.SECONDARY)
+	close.custom_minimum_size = Vector2(150, ROW_HEIGHT)
+	close.add_theme_font_size_override("font_size", 30)
+	_add_row(header, "ghost", inner - close.custom_minimum_size.x - HubTheme.GAP)
+	header.add_child(close)
 	_add_row(box, "music", inner)
 	music_panel = LaneSmashMusicPanel.new(look, inner)
 	box.add_child(music_panel)
@@ -73,7 +72,7 @@ func _ready() -> void:
 
 
 ## An On/Off row at the panel's compact height (the hub's rows are 120 px tall).
-func _add_row(box: VBoxContainer, key: String, width: float) -> void:
+func _add_row(box: BoxContainer, key: String, width: float) -> void:
 	var row := OptionRow.new(info.option_spec(key), GameOptions.get_value(info, key, rider_id), width, look)
 	row.custom_minimum_size.y = ROW_HEIGHT
 	(row.get_node("Label") as Control).custom_minimum_size.y = ROW_HEIGHT

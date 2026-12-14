@@ -9,6 +9,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	if FileAccess.file_exists(GameOptions.path): DirAccess.remove_absolute(GameOptions.path)
 	GameOptions.path = _options_path
 	GameOptions.reload()
 
@@ -117,8 +118,86 @@ func test_missing_start_empty_trace_and_ghost_off_do_not_show_stale_state() -> v
 	game._ghost = _trace(10000)
 	game._update_ghost()
 	assert_bool(game.track.ghost_visible).is_false()
-	assert_str(game.track.ghost_notice).is_empty()
-	DirAccess.remove_absolute(GameOptions.path)
+	assert_str(game.track.ghost_notice).is_equal("GHOST RECORDING ENDED")
+
+
+func test_hidden_motorcycle_keeps_live_comparison_and_can_return_during_ride() -> void:
+	var game := _game(_trace(900000))
+	game._rider = GameOptions.rider()
+	game.track.rules = game.rules
+	add_child(game.track)
+	game.track.space._warming = false
+	game.rules.elapsed_ms = 20000
+	game.rules.distance_units = 155000000
+	game.rules.score_units = 35 * NeonRules.UNIT
+	assert_bool(GameOptions.set_value(game.declared(), "ghost", "off", game._rider)).is_true()
+	game._update_ghost()
+	game.track.update_view(0)
+	assert_bool(game.track.space.ghost.visible).is_false()
+	assert_str(game.track._ghost_text).contains("GHOST OFF").contains("YOU +15 PTS")
+	assert_float(game.track.ghost_marker_alpha()).is_zero()
+	var controls: LaneSmashAudioControls = auto_free(LaneSmashAudioControls.new())
+	controls.info = game.declared()
+	controls.rider_id = game._rider
+	add_child(controls)
+	assert_bool(controls.rows.has("ghost")).is_true()
+	if not controls.rows.has("ghost"): return
+	controls.rows.ghost.segmented.pick("on")
+	GameOptions.reload()
+	assert_str(game.option("ghost")).is_equal("on")
+	game._update_ghost()
+	game.track.update_view(0)
+	assert_bool(game.track.space.ghost.visible).is_true()
+	assert_str(game.track._ghost_text).contains("GHOST 49 FT AHEAD").contains("YOU +15 PTS")
+	assert_int(game.rules.elapsed_ms).is_equal(20000)
+
+
+func test_offscreen_ghost_keeps_distance_and_score_independent() -> void:
+	var game := _game(_trace(900000))
+	game.track.rules = game.rules
+	add_child(game.track)
+	game.track.space._warming = false
+	game.rules.elapsed_ms = 30000
+	game.rules.distance_units = 250000000
+	game._update_ghost()
+	game.track.update_view(0)
+	assert_bool(game.track.space.ghost.visible).is_false()
+	assert_str(game.track._ghost_text).contains("GHOST 98 FT BEHIND").contains("YOU -30 PTS")
+	assert_float(game.track.ghost_marker_alpha()).is_equal(1.0)
+	game.rules.elapsed_ms = 60000
+	game.rules.score_units = 70 * NeonRules.UNIT
+	game._update_ghost()
+	game.track.update_view(0)
+	assert_bool(game.track.space.ghost.visible).is_false()
+	assert_str(game.track._ghost_text).contains("FT AHEAD").contains("YOU +10 PTS")
+	assert_float(game.track.ghost_marker_alpha()).is_equal(1.0)
+	game._ghost = []
+	game._update_ghost()
+	game.track.update_view(0)
+	assert_float(game.track.ghost_marker_alpha()).is_zero()
+
+
+func test_equal_displayed_scores_are_tied_and_lost_coverage_hides_the_marker_immediately() -> void:
+	var game := _game(_trace(900000))
+	game.track.rules = game.rules
+	add_child(game.track)
+	game.track.space._warming = false
+	game.rules.elapsed_ms = 20100
+	game.rules.score_units = 20 * NeonRules.UNIT
+	game._update_ghost()
+	game.track.update_view(0)
+	assert_str(game.track._ghost_text).contains("TIED ON POINTS")
+	assert_float(game.track.ghost_marker_alpha()).is_equal(1.0)
+	game._ghost = game._ghost.slice(0, 208)
+	game.rules.elapsed_ms = 20550
+	game._update_ghost()
+	game.track.update_view(0)
+	assert_float(game.track.ghost_marker_alpha()).is_equal_approx(0.5, 0.001)
+	game.rules.elapsed_ms = 20800
+	game._update_ghost()
+	game.track.update_view(0)
+	assert_str(game.track._ghost_text).is_equal("GHOST RECORDING ENDED")
+	assert_float(game.track.ghost_marker_alpha()).is_zero()
 
 
 func test_legacy_rows_and_rewinding_keep_their_existing_behavior() -> void:

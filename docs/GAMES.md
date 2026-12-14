@@ -2584,3 +2584,7 @@ The beside-bike burst display now draws only an outlined, animated percentage. T
 New Kid snapshots opt into `kidModeVersion: 2`, resistance bands 7–10 /11–13 /14–17 /18–20 /21–24 /25–27 and explicit Pedal Speed targets: warm-up 40–50; work lane pairs 50–60 /45–55 /40–50 rpm. Missing mode metadata means legacy v1; saved half-cadence snapshots are not transformed again. Runtime lane consumers use the snapshot profile.
 
 Scoring 18 preserves the 15 W /45 rpm Kid charge goal and star weights, but pays adult-equivalent burst points at the same percentage. Adult course JSON, fingerprints, scoring 17 and targets are unchanged. Both record validators accept versions 1–18. Compact benchmark summaries add `kidModeVersion` (default 1), and comparisons require a matching version as well as bands/cadence metadata. Payload envelope remains 1, Room remains 11 and no scores are reset. Signed build 41 packages the changes and is installed over Wi-Fi; the fresh post-launch backup exactly preserves all prior ride-data arrays. See [revision-34 validation](specs/lane-smash-v34.md).
+
+## Lane Smash settings and comparisons (revision 35 / build 42)
+
+On Android, Godot restores Lane Smash defaults once before applying the audio settings. The ghost starts on. Subsequent choices persist, including changes made from the in-ride Settings panel. The score comparison stays active even when the rider hides the motorcycle. There are no changes to the session or storage bridge. See [revision 35](specs/lane-smash-v35.md) for the reset scope and verification.

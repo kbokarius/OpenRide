@@ -1,8 +1,8 @@
 # Lane Smash — living technical reference
 
-Current source: [revision 34](../specs/lane-smash-v34.md), course 20 / generator 16, scoring 18 for new Kid rides and 17 for adults. Kid now uses resistance 7–27, faster cadence targets and adult-equivalent burst rewards at the same percentage. Saved Kid rides retain their original tuning. Signed build 41 is installed; existing ride data is preserved. The animated number-only burst display, layouts and three burst densities are unchanged.
+[Revision 35 / build 42](../specs/lane-smash-v35.md) separates personal score comparisons from ghost visibility and restores Lane Smash preferences once. The rules remain course 20, generator 16, scoring 18 for new Kid rides and scoring 17 for adults. Older rides keep their recorded rules.
 
-The existing requested score/history/ghost reset remains Room 10→11, applied once when upgrading the owner's Bike from build 36. Profiles, settings and workout telemetry remain; later starts/updates preserve new scores. Signed build 38 was installed over Wi-Fi on December 10, 2026 after re-pairing, and left at the sensor-ready selector. The reset was verified; the profile and all 21 rides /16,612 telemetry samples were preserved. The measured V1 sensor callback path is unchanged.
+The historical Room 10→11 migration cleared scores and ghosts once on build 37. Build 42 keeps Room 11 and all existing records. Its one-time preferences reset uses a separate marker in Godot's settings file.
 
 This directory describes the current game. Versioned files under `docs/specs/` preserve past decisions and validation; they are historical when they disagree with this reference.
 
@@ -15,7 +15,8 @@ This directory describes the current game. Versioned files under `docs/specs/` p
 | [Player and installation guide](../LANE_SMASH.md) | Visible controls and installation |
 | [Ghost finish assessment](GHOST_FINISH_ASSESSMENT.md) | Recorded late-ride stop, complete trace verification, and separate replay endpoint hardening opportunities |
 | [Ghost playback hardening](../specs/lane-smash-ghost-hardening.md) | Coverage checks, half-second fades, honest endpoint messages and regression coverage |
-| [Revision 34](../specs/lane-smash-v34.md) | Kid resistance/cadence/reward tuning, saved-ride compatibility, full Kid audit and installed build 41 |
+| [Revision 35](../specs/lane-smash-v35.md) | Ghost marker, live comparison, in-ride settings and one-time Android defaults |
+| [Revision 34](../specs/lane-smash-v34.md) | Kid resistance, cadence, burst rewards and saved-ride compatibility |
 | [Revision 33](../specs/lane-smash-v33.md) | Number-only burst display, no 300/600% ceiling, extended colors and build 40 |
 | [Revision 32](../specs/lane-smash-v32.md) | Thresholded burst charge, proportional points, animated beside-bike percentage and build 39 |
 | [Revision 31](../specs/lane-smash-v31.md) | Three burst densities, per-track count labels, section percentages and validation |

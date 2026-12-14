@@ -2,7 +2,7 @@
 
 This personal fork opens directly into **Lane Smash**, a resistance-controlled cycling game with 100 named tracks, seeded random rides, best-ride ghosts, and reactive 3D scenery. Other games and the original workout/profile controls are unavailable.
 
-Start with the [Lane Smash guide](docs/LANE_SMASH.md), [structured architecture and rules](docs/lane-smash/README.md), and [current specification and validation](docs/specs/lane-smash-v34.md). Revision 34 / build 41 updates Kid mode: Kid starts at 7–10 resistance, has faster Pedal Speed targets and earns Challenging-equivalent Power Burst points at the same percentage. Adult difficulties and track layouts are unchanged. Older Kid rides keep their original rules and history. Signed build 41 is installed on the Peloton; existing scores and history were preserved.
+[Revision 35 / build 42](docs/specs/lane-smash-v35.md) enables the ghost and restores Lane Smash settings once. The score comparison stays visible when you hide the motorcycle. The new lane marker shows where an offscreen ghost is riding. See the [player guide](docs/LANE_SMASH.md) and [technical reference](docs/lane-smash/README.md).
 
 ---
 

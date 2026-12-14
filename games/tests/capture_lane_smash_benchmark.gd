@@ -19,13 +19,14 @@ func _run() -> void:
 	options.path = NeonRecords.path + "_options.cfg"
 	var hub_prefs = load("res://hub/HubPrefs.gd")
 	hub_prefs.path = NeonRecords.path + "_hub.cfg"
-	var course := NeonCourse.load_course("ls_20_05")
+	var course := preload("res://tests/fixtures/catalog_v14.gd").load_track("ls_20_05")
 	course.courseVersion = 12
 	course.generatorVersion = 9
 	course.hazards = LaneSmashHazards.generate_dense(course.events)
 	var past := NeonRules.new()
 	assert(past.configure(course, "hard", 150).is_empty())
 	var rider := str(root.get_node("Session")._local.hub.rider.id)
+	options.set_value(load("res://games/Registry.gd").info("neon_vector"), "music", "off", rider)
 	var record := {"version": 1, "attemptId": NeonRecords.new_id(), "riderId": rider,
 		"comparisonKey": past.comparison_key(rider), "course": course, "result": past.result("pending"), "ghost": []}
 	assert(NeonRecords.local_request({"action": "save", "record": record}, rider).ok)
@@ -77,6 +78,7 @@ func _run() -> void:
 		for i in 4: await process_frame
 		assert(director.intro_card._card.size.is_equal_approx(Vector2(1320, 984)))
 	director.intro_card.hide()
+	director.hud.visible = true
 	game.track.space._warming = false
 	game.rules.elapsed_ms = 30000
 	game.rules.latest = {"cadence": 80, "power": 180, "resistance": 42}
@@ -95,7 +97,21 @@ func _run() -> void:
 		# render pose explicitly to exercise same-lane overlap versus a neighbouring lane.
 		game.track.space.update_view(game.rules, 0, float(item[2]), game.track.ghost_lane, game.track.ghost_visible, "")
 		assert(game.track.space.ghost.visible == bool(item[3]), "Ghost visibility: " + item[0])
+		assert(is_equal_approx(game.track.ghost_marker_alpha(), 0.0 if item[3] else 1.0), "Ghost marker: " + item[0])
+		assert(game.track._ghost_text.contains("PRIOR BEST 154,321") and game.track._ghost_text.contains("YOU -"))
 		if item[0] != "overlap": await _capture(item[0])
+	game.audio_controls.pressed.emit()
+	game.audio_controls.rows.ghost.segmented.pick("off")
+	game._update_ghost()
+	game.track.update_view(0)
+	for i in 5: await process_frame
+	assert(game.audio_controls.panel.is_visible_in_tree())
+	assert(game.audio_controls.rows.music.value == "off")
+	assert(game.track._ghost_text.contains("GHOST OFF") and game.track._ghost_text.contains("YOU -"))
+	assert(game.audio_controls.panel.get_global_rect().end.y < game.track.DOCK_TOP)
+	await _capture("settings")
+	game.audio_controls.rows.ghost.segmented.pick("on")
+	game.audio_controls._close()
 	# A damaged recording ends at 30.5 s. Its last half-second fades while still following
 	# recorded motion; at the endpoint both the model and stale comparison disappear.
 	game._ghost = game._ghost.slice(0, 305)
@@ -118,9 +134,10 @@ func _run() -> void:
 			game.track.space.ghost_opacity = 0.5
 			game.track.space.update_view(game.rules, 0, 2.0, game.track.ghost_lane, true, "")
 		else:
-			assert(game.track._ghost_text == "GHOST RECORDING ENDED" and game.track.ghost_cadence == 0.0)
+			assert(game.track._ghost_text == "PRIOR BEST 154,321  ·  GHOST RECORDING ENDED" and game.track.ghost_cadence == 0.0)
 		await _capture(item[0])
 	game._refresh_benchmark_card()
+	director.hud.visible = false
 	director.intro_card.show()
 	director.intro_card.set_time_left(6)
 	assert(game._benchmark_card.detail_label.text.contains("Ghost recording is incomplete"))

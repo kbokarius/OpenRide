@@ -14,7 +14,7 @@ Playback now identifies contiguous recorded spans. A span ending early fades out
 - Keep replay coverage separate from record validity. Rejecting an entire completed ride for an incomplete ghost would discard a valid score target. Score/history data, snapshots and comparison keys are unchanged.
 - Continue reading three-column legacy samples and their existing relative-distance presentation. Modern four-column traces use recorded distance.
 - Source constants: 100 ms sample cadence and 500 ms smoothstep fades. Completeness requires a first sample no later than 100 ms, no larger intervening interval, and coverage through the final expected 100 ms tick of the ride.
-- Empty traces retain the existing no-recording preview. Nonempty partial traces show **Ghost recording is incomplete**. Ghost Off continues to suppress replay notices.
+- Empty traces retain the existing no-recording preview. Nonempty partial traces show **Ghost recording is incomplete**. Through build 41, Ghost Off also suppresses replay notices. [The subsequent HUD change](../lane-smash/ARCHITECTURE.md#android-settings-and-ghost-visibility-in-build-42) keeps the comparison and recording notices independent of that switch.
 - During missing time, the HUD says **GHOST RECORDING UNAVAILABLE**; after an early endpoint, **GHOST RECORDING ENDED**. Stale distance/points/cadence are cleared. Text keeps its existing one-second refresh to avoid flicker.
 - Opacity multiplies the existing overlap, distance and portal fades. No new shader, mesh, database field, scoring version, course version or bridge operation is introduced.
 

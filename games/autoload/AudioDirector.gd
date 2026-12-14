@@ -124,6 +124,10 @@ func _ready() -> void:
 		_sfx_players.append(_player(SFX_BUS))
 	for i in CUE_VOICES:
 		_cue_players.append(_player(CUES_BUS))
+	if OS.has_feature("android"):
+		var error := GameOptions.restore_lane_smash_defaults_once()
+		if error != OK:
+			push_warning("Could not restore Lane Smash defaults. Will retry on next launch. " + error_string(error))
 	GameOptions.apply_audio()
 	_apply_bus_volumes()
 	if ResourceLoader.exists(HOOK_SCRIPT):

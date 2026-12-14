@@ -35,7 +35,7 @@ The native/local bridge supplies ordered samples with delivery sequence, receive
 
 Rules advance in 10 ms steps, integrate distance with fractional carry and record a ghost sample every 100 ms. There is a one-second power smoothing window for presentation; power points integrate measured input, not the animated meter. Rendering at 30/60/120 fps must not change outcomes.
 
-The user finishes the selected duration or ends early. Stopping pedalling consumes time; no rider-controlled pause exists. Audio settings and End Ride confirmation do not pause. Sensor loss, invalid/overflowed batches or a display stall freeze rules and native time. Fresh stable input triggers automatic recovery and an unscored countdown. See the player guide for visible prompts.
+The user finishes the selected duration or ends early. Stopping pedalling consumes time; no rider-controlled pause exists. Ride settings and End Ride confirmation do not pause. Sensor loss, invalid/overflowed batches or a display stall freeze rules and native time. Fresh stable input triggers automatic recovery and an unscored countdown. See the player guide for visible prompts.
 
 ## Storage and replay
 
@@ -58,6 +58,14 @@ Comparison identity includes rider, course fingerprint, difficulty, scoring vers
 `LaneSmashGhostPlayback` owns the replay cursor and indexes contiguous 100 ms sample spans once at load time. It updates distance/lane interpolation, measured cadence, opacity and availability without storage IO or per-frame trace copies. It fades over 500 ms at incomplete span boundaries, hides missing time, resumes only where samples exist, and clears stale output at an exhausted trace. A complete stationary tail remains visible; zero recorded speed is valid. The final sample of a full ride derives cadence from its preceding sample, including when playback jumps directly to the finish.
 
 `NeonVector` configures playback when assigning the loaded trace, passes opacity through `NeonTrack` to `NeonSpace`, and supplies the preview's coverage message. The existing once-per-second HUD replaces missing comparison values with `GHOST RECORDING UNAVAILABLE` or `GHOST RECORDING ENDED`. Coverage does not reject or rewrite a completed score: existing record validators, best selection, bridge payloads and Room schema remain unchanged. See [hardening details](../specs/lane-smash-ghost-hardening.md).
+
+### Android settings and ghost visibility in build 42
+
+On Android, `AudioDirector._ready` calls `GameOptions.restore_lane_smash_defaults_once` before applying the user's audio choices. The first run removes Lane Smash overrides for each rider, legacy rider audio keys, shared audio choices and the cached automatic graphics tier. It saves the settings and `shared/lane_smash_settings.defaults_revision = 1` together via a temporary file and rename. A load or write failure leaves the old file in place for a retry on next startup. The marker is independent of the APK version and applies on a fresh install too. Subsequent launches and updates preserve user changes. Room data and desktop settings are outside this reset.
+
+`NeonVector` binds the countdown and the in-ride switch to the rider who started the ride. `NeonTrack.set_benchmark` retains the final best score independently of replay coverage. The signed difference compares whole points at equal active times, using the last 100 ms sample and the current unanimated score. Numerical updates run at 1 Hz. A rider switch, coverage boundary or visibility change refreshes the label immediately. The ghost preference affects only the motorcycle, its marker and distance text.
+
+`NeonSpace.ghost_view_alpha` captures the distance, overlap and horizon fades independently of recording coverage. `NeonTrack.ghost_marker_alpha` also accounts for the camera edges and the lane dock. It fades a 2D motorcycle badge into the recorded lane as the 3D projection disappears. The marker uses the same coverage fade as the motorcycle. It requires a valid lane and adds no viewport, replay simulation or storage request.
 
 ## Difficulty mapping
 

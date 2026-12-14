@@ -1,6 +1,6 @@
 # Current gameplay and presentation parameters
 
-Verified against [revision-34 source](../specs/lane-smash-v34.md). Signed build 41 is installed on the Peloton; existing ride data is preserved. This is a tuning reference; [Rules](RULES.md) explains behavior, [Presentation](PRESENTATION.md) explains the look/audio, and [Architecture](ARCHITECTURE.md) explains ownership and persistence.
+[Revision 35](../specs/lane-smash-v35.md) retains [revision 34](../specs/lane-smash-v34.md) gameplay tuning. See [Rules](RULES.md) for behavior, [Presentation](PRESENTATION.md) for controls and [Architecture](ARCHITECTURE.md) for persistence.
 
 ## Units and release state
 
@@ -9,7 +9,7 @@ Verified against [revision-34 source](../specs/lane-smash-v34.md). Signed build 
 - **Road seconds** are distance divided by the maximum rules speed, 60 km/h. One road-second is 16⅔ rules-metres, drawn as 50 world metres. At a constant cadence below 140 rpm, actual seconds = road seconds × 140 / rpm. At zero cadence the road does not advance. Section lengths and mine spacing use road time; attack timers and the final-minute cooldown use active time.
 - The model uses design units, multiplied by `LaneSmashBike.SCALE = 1.3`. These dimensions describe game geometry, not a real motorcycle specification.
 - Current source rules: course **20**, generator **16**, scoring **18 for new Kid rides / 17 for adults**, envelope **1**. Bomb clearance uses the centre of the upper half of the adult Pedal Speed band (75% through it), halved for Kid. Course 16 retains scoring 15 and midpoint targets. Course 17 keeps its generator-14 layout. Build 37 performs a second explicitly requested one-time Android score/ghost reset via Room 10→11; later updates keep new records. Course 15 retains scoring 14 and 90/75 rpm fixed paces. Course 14 retains scoring 13 and adaptive shots. Course 13 retains scoring 12. Course 12 retains scoring 11 and mine-free gaps; course 11 retains scoring 10; older saved snapshots and histories remain readable. New Kid snapshots carry `kidModeVersion: 2`; old Kid snapshots and all adult resistance bands remain unchanged.
-- Installed signed APK: **41 / 1.2.0-lane-smash.34**. See [validation and installation status](../specs/lane-smash-v34.md).
+- Signed APK **42 / 1.2.0-lane-smash.35**. See [validation and installation](../specs/lane-smash-v35.md).
 
 ## Course generation and pacing
 
@@ -194,7 +194,7 @@ Rear swingarms run from `(±0.38, 0.67, 1.50)` at the axle to `(±0.40, 0.82, 0.
 
 Visual verification: native riding view and rear three-quarter close-up rendered without script errors. The rendered wheel assembly bounds are 0.30 wide front and 0.76 wide rear in design units (including axle), with identical Y/Z bounds. This verifies appearance and dimensions, not physical-tablet performance. Graphics remains **Auto** by default.
 
-## Personal best preview and ghost (revision 25)
+## Personal best preview and ghost (revisions 25 and 35)
 
 | Parameter | Value / behavior |
 | --- | --- |
@@ -206,11 +206,13 @@ Visual verification: native riding view and rear three-quarter close-up rendered
 | Ghost samples | Existing 100 ms recording; interpolate distance/lane and derive cadence between samples |
 | Nearby ghost | Visible from −5 to +85 rules-metres, with far/portal fades; distant gap remains in HUD |
 | Overlap fade | Longitudinal fade 1.4–4.5 rules-metres; lateral clearance fade 0.15–0.65 lanes, using the larger visibility |
-| Earlier-version HUD | PRIOR BEST; same-version HUD BEST RIDE; gap/points remain on the existing one-second refresh |
+| Earlier-version HUD | PRIOR BEST for compatible older scores and BEST RIDE for the same version. The score gap refreshes at 1 Hz even with the motorcycle hidden. |
+| Offscreen marker | 162 × 42 logical px, centered 42 px above the recorded lane cell. Fades in as the 3D projection fades out or crosses the last 60 px of the camera view above the dock. Requires a valid recorded lane. |
+| Settings reset | Android defaults revision 1. Ghost, music and effects on, full background motion, automatic graphics with a fresh performance estimate. No reset after later preference changes. |
 | First ride / unavailable trace | Explicit first-high-score or missing-recording message; no invented ghost |
 | Replay coverage (source follow-up) | Contiguous sample spans have no interval over 100 ms; complete coverage begins by 100 ms and reaches the final expected 100 ms tick |
 | Missing-data fade | 500 ms smooth fade before an early span end; 500 ms fade in at a delayed start or after a gap |
-| Missing-data HUD | GHOST RECORDING UNAVAILABLE during gaps; GHOST RECORDING ENDED after an early endpoint; existing one-second text refresh |
+| Missing-data HUD | GHOST RECORDING UNAVAILABLE during gaps and GHOST RECORDING ENDED after an early endpoint. Changes in coverage refresh immediately. |
 | Recorded stops | Full recordings retain their stationary tail and zero measured cadence; no fade triggered by zero speed |
 | Coverage and score | Incomplete replay leaves the saved best score and score-to-beat intact; preview says Ghost recording is incomplete |
 

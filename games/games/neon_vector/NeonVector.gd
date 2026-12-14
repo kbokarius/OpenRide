@@ -85,7 +85,7 @@ func intro_ready() -> bool:
 func _refresh_benchmark_card() -> void:
 	if not is_instance_valid(_benchmark_card) or _benchmark_loading: return
 	if not _benchmark_error.is_empty(): _benchmark_card.show_error()
-	else: _benchmark_card.show_benchmark(_benchmark_selection, option("ghost") == "on", not _ghost.is_empty(), _ghost_playback.complete)
+	else: _benchmark_card.show_benchmark(_benchmark_selection, _ghost_enabled(), not _ghost.is_empty(), _ghost_playback.complete)
 
 
 ## The ride HUD's skin, shared with the capture harnesses so reviews match the real game.
@@ -129,6 +129,7 @@ func _on_prepare(_seg: Dictionary) -> void:
 	_saved_final = false
 	_save_error = ""
 	_ghost = []
+	track.set_benchmark({}, false)
 	_benchmark_selection = {}
 	_benchmark_error = ""
 	_benchmark_loading = true
@@ -181,7 +182,7 @@ func _load_benchmark() -> Dictionary:
 	_benchmark_selection = NeonBenchmark.select(previous.get("trackStats", {}), rules, _rider)
 	var best: Dictionary = _benchmark_selection.best
 	_ghost = []
-	track.ghost_different_version = bool(_benchmark_selection.differentVersion)
+	track.set_benchmark(best, _benchmark_selection.differentVersion)
 	if not best.is_empty():
 		var saved := await NeonRecords.request({"action": "get", "attemptId": best.attemptId}, _rider)
 		if not bool(saved.get("ok", false)): return saved
@@ -268,17 +269,20 @@ func _complete(state: String) -> void:
 	end_segment()
 
 
+func _ghost_enabled() -> bool:
+	return GameOptions.get_value(declared(), "ghost", _rider) == "on"
+
+
 func _update_ghost() -> void:
 	_ghost_playback.update(rules.elapsed_ms, rules.road_distance() + 3.5)
-	var enabled := option("ghost") == "on"
-	track.ghost_visible = enabled and _ghost_playback.available
-	track.ghost_notice = _ghost_playback.notice if enabled else ""
+	# The rider preference only hides the motorcycle. Keep matching the recorded score.
+	track.set_ghost_state(_ghost_playback.available, _ghost_enabled(), _ghost_playback.notice)
 	track.ghost_opacity = _ghost_playback.opacity
 	track.ghost_cadence = _ghost_playback.cadence
 	track.ghost_lane = _ghost_playback.lane
 	track.ghost_distance = _ghost_playback.distance
 	track.ghost_gap = _ghost_playback.distance - rules.road_distance() if _ghost_playback.available else 0.0
-	track.ghost_delta = floori(float(rules.score_units - _ghost_playback.score_units) / NeonRules.UNIT) if _ghost_playback.available else 0
+	track.ghost_delta = (rules.score_units / NeonRules.UNIT - _ghost_playback.score_units / NeonRules.UNIT) if _ghost_playback.available else 0
 
 
 func _on_frame(delta: float) -> void:
@@ -448,7 +452,7 @@ func _on_option_changed(key: String, value: String) -> void:
 	elif key == "graphics":
 		track.apply_quality(_starting_quality())
 	elif key == "ghost":
-		track.ghost_visible = value == "on" and track.ghost_lane >= 0
+		track.set_ghost_state(_ghost_playback.available, value == "on", _ghost_playback.notice)
 
 
 func _on_finish_requested() -> void:
