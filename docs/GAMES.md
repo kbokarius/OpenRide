@@ -2588,3 +2588,7 @@ Scoring 18 preserves the 15 W /45 rpm Kid charge goal and star weights, but pays
 ## Lane Smash settings and comparisons (revision 35 / build 42)
 
 On Android, Godot restores Lane Smash defaults once before applying the audio settings. The ghost starts on. Subsequent choices persist, including changes made from the in-ride Settings panel. The score comparison stays active even when the rider hides the motorcycle. There are no changes to the session or storage bridge. See [revision 35](specs/lane-smash-v35.md) for the reset scope and verification.
+
+## Lane Smash robot encounters and Kid travel (revision 36 / build 43)
+
+[Revision 36](specs/lane-smash-v36.md) adds visual knockouts on Collect pads across all six tiers. Kid uses the incoming attack state for a flying robot chase. New Kid courses carry `kidModeVersion: 3` and scale travel and both attack boundaries by 1.25. Measured cadence stays independent of travel. Room 11→12 resets Kid game records once while preserving workouts and all adult records. The bridge payload stays at envelope 1.

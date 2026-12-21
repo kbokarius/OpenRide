@@ -145,11 +145,15 @@ func update(rules: RefCounted) -> void:
 			"fireRiderMeters": -1.0, "slot": int(section.slots[_next_shot]), "resolved": false, "hit": false, "points": 0, "impactRiderMeters": 0.0}
 		if rules.scoring_version >= 14:
 			var pace := pass_cadence(target_lane(), rules.tier, rules.scoring_version)
-			var required := pace / NeonRules.MAX_CADENCE * NeonRules.MAX_SPEED_MPS * WARNING_MS / 1000.0
+			# Scale both edges of the strike so the same physical RPM still passes,
+			# lands inside the blast, or safely hangs back on a faster Kid road.
+			var scale: float = rules.travel_scale
+			var required := pace * scale / NeonRules.MAX_CADENCE * NeonRules.MAX_SPEED_MPS * WARNING_MS / 1000.0
+			var half_length := HALF_LENGTH * (0.5 if rules.tier == "kid" else 1.0)
 			shot.erase("baselineRpm")
 			shot.merge({"paceMode": "fixed_distance", "lockRiderMeters": distance,
 				"requiredDistanceMeters": required, "requiredAverageRpm": pace,
-				"halfLength": HALF_LENGTH * (0.5 if rules.tier == "kid" else 1.0),
+				"halfLength": (half_length + RIDER_RADIUS) * scale - RIDER_RADIUS,
 				"targetRpm": ceili(pace + (5 if rules.tier == "kid" else 10)), "direction": "faster"}, true)
 			shot.targetMeters = distance + required - clearance_margin(shot)
 		shots.append(shot)

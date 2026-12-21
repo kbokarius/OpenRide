@@ -73,6 +73,8 @@ var _structures: LaneSmashEnvironment
 var sections: LaneSmashSections
 var bombs: LaneSmashBombs
 var barrage_view: LaneSmashBarrageSpace
+var rivals: LaneSmashRivals
+var knockout_count := 0
 var gunfire_view: LaneSmashGunfire
 var portal_distance := 250.0
 var music_pulse := 0.0  ## 0..1 beat envelope from the jukebox; zero when music is silent
@@ -170,6 +172,8 @@ func _ready() -> void:
 	bombs = LaneSmashBombs.new()
 	bombs.space = self
 	add_child(bombs)
+	rivals = LaneSmashRivals.new()
+	add_child(rivals)
 	barrage_view = LaneSmashBarrageSpace.new()
 	barrage_view.space = self
 	add_child(barrage_view)
@@ -289,7 +293,7 @@ func update_view(rules: NeonRules, delta: float, lane: float, ghost_lane: float,
 	var target := pose(distance, (lane - 2.5) * LANE_WIDTH, 0.05)
 	rider.transform = target
 	rider.steer(lane, delta)
-	rider.animate(float(rules.latest.get("cadence", 0)), delta)
+	rider.animate(float(rules.latest.get("cadence", 0)), delta, rules.travel_scale)
 	_update_trail(lane, clampf(float(rules.latest.get("cadence", 0)) / NeonRules.MAX_CADENCE, 0.0, 1.0))
 	var ghost_at := ghost_distance if ghost_distance >= 0 else distance + 3.5 / STRETCH
 	var ghost_gap := ghost_at - distance
@@ -302,11 +306,15 @@ func update_view(rules: NeonRules, delta: float, lane: float, ghost_lane: float,
 		ghost_view_alpha *= 1.0 - smoothstep(portal_distance - 48.0, portal_distance - 24.0, ghost_at)
 		ghost.set_opacity(ghost_view_alpha * (1.0 if _warming else ghost_opacity))
 		ghost.transform = pose(distance + 3.5 / STRETCH if _warming else ghost_at, ((2.5 if _warming else ghost_lane) - 2.5) * LANE_WIDTH, 0.05)
-		ghost.animate(ghost_cadence, delta)
+		# Ghost cadence is derived from distance and already contains the road boost.
+		ghost.animate(ghost_cadence / rules.travel_scale, delta, rules.travel_scale)
+	if rules.road_time_ms() < _previous_ms: rivals.clear()
+	rivals.begin_frame(delta, reduced_motion)
 	_events(rules, lane)
 	sections.update_view(rules, delta, lane)
 	bombs.update_view(rules)
 	barrage_view.update_view(rules, delta)
+	rivals.end_frame()
 	gunfire_view.update_view(rules, delta, lane)
 	_animate_impacts(delta)
 	fx.update_view(delta, camera.global_position)
@@ -620,8 +628,14 @@ func _events(rules: NeonRules, visual_lane: float) -> void:
 				if anchor > portal_distance - 18.0: break
 				var front_extent := 0.92 if bucket == "hold" else back_extent
 				var contact := anchor - (wheel_contact_reach(bucket) + back_extent) / STRETCH
+				# Use the marker's identity, never its slot in the scrolling instance pool.
+				var rival := kind == "cruise" and not muted
+				var style := i * 37 + tick
 				if not rules.barrage.active and not _collected.has(key) and _previous_distance >= 0 and now - _previous_ms <= 250 and _previous_distance + 0.38 / STRETCH <= anchor + front_extent / STRETCH and distance >= contact and absf(visual_lane - lane) < 0.38:
 					_collected[key] = at
+					if rival:
+						knockout_count += 1
+						rivals.hit(pose(anchor, lateral, 0.22), style % 3, style, rules.speed_kph / 3.6 * STRETCH)
 					_explode(pose(anchor, lateral, 0.65).origin, color)
 					target_hit.emit(bucket)
 				if _collected.has(key):
@@ -633,6 +647,11 @@ func _events(rules: NeonRules, visual_lane: float) -> void:
 				var fade := smoothstep(-16.0, -2.0, ahead) * (1.0 - smoothstep(portal_distance - 50.0, portal_distance - 18.0, anchor))
 				var tint := color
 				tint.a = fade * (0.18 if muted else 1.0) * rules.barrage.normal_alpha(rules.elapsed_ms)
+				# Distant pads remain visible beyond the character budget. Missed enemies
+				# pass under the camera and retire without awarding a knockout.
+				if rival and ahead > -4.0 and ahead < 65.0 and tint.a > 0.001:
+					var alpha := tint.a * smoothstep(-4.0, -1.0, ahead) * (1.0 - smoothstep(42.0, 65.0, ahead))
+					rivals.place(pose(anchor, lateral, 0.22), style % 3, alpha, float(style))
 				var n: int = counts[bucket]
 				var size := Vector3(2.25, 0.16, 0.32) if bucket == "cruise" else Vector3(1.15, 1.5, 1.15)
 				size.x *= LANE_WIDTH / 3.0

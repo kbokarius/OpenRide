@@ -123,11 +123,11 @@ func _part(mesh: Mesh, parent: Node3D) -> MeshInstance3D:
 
 
 ## One drive revolution per measured pedal revolution; wheels roll at the capped game speed.
-func animate(rpm: float, delta: float) -> void:
+func animate(rpm: float, delta: float, travel_scale := 1.0) -> void:
 	cadence = clampf(rpm, 0, 250)
 	crank_phase = fposmod(crank_phase + cadence / 60.0 * TAU * delta, TAU)
 	# The speed the road passes under the tyres on screen (the world is drawn STRETCH to one).
-	var speed := minf(cadence, MAX_CADENCE) / MAX_CADENCE * MAX_SPEED * NeonSpace.STRETCH
+	var speed := minf(cadence * travel_scale, MAX_CADENCE) / MAX_CADENCE * MAX_SPEED * NeonSpace.STRETCH
 	wheel_phase = fposmod(wheel_phase + speed / WHEEL_RADIUS * delta, TAU)  # true rolling contact
 	_clock += delta
 	if pivot == null: return

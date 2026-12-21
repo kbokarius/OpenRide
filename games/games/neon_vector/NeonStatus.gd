@@ -110,7 +110,7 @@ func refresh() -> void:
 		meter.hide()
 		heading.text = "SECTION COMPLETE"
 		target.text = "STAY IN THIS LANE"
-		detail.text = "Incoming fire next"
+		detail.text = "Robot chase next" if rules.tier == "kid" else "Incoming fire next"
 		detail.show()
 		_last_refresh_second = -1
 		return
@@ -235,32 +235,37 @@ func show_notice(title: String, instruction: String, explanation: String) -> voi
 
 func _refresh_barrage() -> void:
 	var shot := rules.barrage.current_shot()
-	var key := str(rules.barrage.section.barrageId) + str(shot.get("shotId", "")) + str(shot.get("resolved", false)) + str(shot.get("rapid", false))
-	var second := rules.elapsed_ms / 1000
+	# Both displays change on the same countdown tick or pace transition.
+	var gauge := LaneSmashBarrageGauge.read(rules)
+	if gauge.is_empty(): return
+	var lane := rules.barrage.target_lane()
+	var key := "%s/%s/%s/%s" % [gauge.id, gauge.state, gauge.prompt, rules.selected_lane == lane]
+	var second := int(gauge.seconds)
 	if key == _event_id and second == _last_refresh_second: return
 	_event_id = key
 	_last_refresh_second = second
 	meter.visible = false
-	heading.text = "INCOMING FIRE"
+	var chase := rules.tier == "kid"
+	heading.text = "ROBOT CHASE" if chase else "INCOMING FIRE"
 	detail.visible = true
-	var lane := rules.barrage.target_lane()
 	var preparing := rules.elapsed_ms < int(rules.barrage.section.startMs)
 	if shot.is_empty() or (preparing and rules.scoring_version < 14):
-		target.text = "MOVE TO THE HIGHLIGHTED LANE" if rules.selected_lane != lane else ("GET READY TO OUTRUN THE BOMB" if rules.scoring_version >= 14 else "GET READY TO CHANGE PACE")
-		var left := ceili((int(rules.barrage.section.startMs) - rules.elapsed_ms) / 1000.0)
-		detail.text = "Lane %d · bomb zone in %d s" % [lane + 1, maxi(0, left)] if rules.scoring_version >= 9 else "Use lane 1 for the attack"
+		target.text = "MOVE TO THE HIGHLIGHTED LANE"
+		if rules.selected_lane == lane:
+			target.text = "GET READY TO OUTRUN THE BOMB" if rules.scoring_version >= 14 else "GET READY TO CHANGE PACE"
+			if chase: target.text = "GET READY TO OUTRUN THE ROBOT"
+		var zone := "chase" if chase else "bomb zone"
+		detail.text = "Lane %d · %s in %d s" % [lane + 1, zone, second] if rules.scoring_version >= 9 else "Use lane 1 for the attack"
 		return
 	if shot.get("rapid", false) and not bool(shot.resolved):
-		target.text = "WRONG LANE · INCOMING BOMB"
-		detail.text = "Stay in the highlighted lane for the next shot"
+		target.text = "WRONG LANE · ROBOT CLOSING IN" if chase else "WRONG LANE · INCOMING BOMB"
+		detail.text = "Stay in the highlighted lane for the next chase" if chase else "Stay in the highlighted lane for the next shot"
 		return
 	if bool(shot.resolved):
 		target.text = "KEEP PEDALLING"
-		detail.text = "Next shot shortly" if rules.barrage._next_shot < 2 else "Returning to the track"
+		detail.text = ("Next robot shortly" if chase else "Next shot shortly") if rules.barrage._next_shot < 2 else "Returning to the track"
 		return
-	var left := ceili((int(shot.impactMs) - rules.elapsed_ms) / 1000.0)
-	var projection := rules.barrage.projected_offset(rules)
-	var safe := (projection if rules.scoring_version >= 14 else absf(projection)) > LaneSmashBarrage.clearance_margin(shot) + 2.0
-	var prompt := "KEEP THIS PACE" if safe else ("PEDAL FASTER" if shot.direction == "faster" else "PEDAL SLOWER")
+	var prompt := str(gauge.prompt)
+	var safe := prompt == "KEEP THIS PACE"
 	target.text = prompt if safe else "%s · %d rpm" % [prompt, shot.targetRpm]
-	detail.text = "%d s · %s" % [maxi(0, left), "Hold your pace to evade" if safe else ("Pass the red zone" if shot.direction == "faster" else "Stay behind the red zone")]
+	detail.text = "%d s · %s" % [second, "Hold your pace to evade" if safe else ("Pass the red zone" if shot.direction == "faster" else "Stay behind the red zone")]

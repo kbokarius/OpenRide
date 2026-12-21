@@ -1,8 +1,8 @@
 # Lane Smash — living technical reference
 
-[Revision 35 / build 42](../specs/lane-smash-v35.md) separates personal score comparisons from ghost visibility and restores Lane Smash preferences once. The rules remain course 20, generator 16, scoring 18 for new Kid rides and scoring 17 for adults. Older rides keep their recorded rules.
+[Revision 36 / build 43](../specs/lane-smash-v36.md) adds Collect knockouts on every difficulty and Kid-only robot chases. New Kid mode v3 uses 1.25× road travel. Course 20, generator 16 and scoring 18 for Kid / 17 for adults remain in use.
 
-The historical Room 10→11 migration cleared scores and ghosts once on build 37. Build 42 keeps Room 11 and all existing records. Its one-time preferences reset uses a separate marker in Godot's settings file.
+Room 11→12 clears only Kid attempts, ghosts and segment scores once. Adult records, workout telemetry and preferences carry forward. The [build 42 settings migration](../specs/lane-smash-v35.md) has its own one-time marker.
 
 This directory describes the current game. Versioned files under `docs/specs/` preserve past decisions and validation; they are historical when they disagree with this reference.
 

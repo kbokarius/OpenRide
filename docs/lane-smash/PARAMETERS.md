@@ -6,7 +6,7 @@
 
 - Player-facing lanes are **1–6**; stored `laneIndex` values are **0–5**.
 - **Active seconds** are the ride clock. Stopping pedalling consumes them; a sensor interruption freezes them.
-- **Road seconds** are distance divided by the maximum rules speed, 60 km/h. One road-second is 16⅔ rules-metres, drawn as 50 world metres. At a constant cadence below 140 rpm, actual seconds = road seconds × 140 / rpm. At zero cadence the road does not advance. Section lengths and mine spacing use road time; attack timers and the final-minute cooldown use active time.
+- **Road seconds** are distance divided by the maximum rules speed, 60 km/h. One road-second is 16⅔ rules-metres, drawn as 50 world metres. At positive cadence, actual seconds = road seconds × 140 / min(140, rpm × travel scale). Travel scale is 1.25 for Kid v3 and 1 otherwise. At zero cadence the road stops. Section lengths and mine spacing use road time. Attack timers and the final-minute cooldown use active time.
 - The model uses design units, multiplied by `LaneSmashBike.SCALE = 1.3`. These dimensions describe game geometry, not a real motorcycle specification.
 - Current source rules: course **20**, generator **16**, scoring **18 for new Kid rides / 17 for adults**, envelope **1**. Bomb clearance uses the centre of the upper half of the adult Pedal Speed band (75% through it), halved for Kid. Course 16 retains scoring 15 and midpoint targets. Course 17 keeps its generator-14 layout. Build 37 performs a second explicitly requested one-time Android score/ghost reset via Room 10→11; later updates keep new records. Course 15 retains scoring 14 and 90/75 rpm fixed paces. Course 14 retains scoring 13 and adaptive shots. Course 13 retains scoring 12. Course 12 retains scoring 11 and mine-free gaps; course 11 retains scoring 10; older saved snapshots and histories remain readable. New Kid snapshots carry `kidModeVersion: 2`; old Kid snapshots and all adult resistance bands remain unchanged.
 - Signed APK **42 / 1.2.0-lane-smash.35**. See [validation and installation](../specs/lane-smash-v35.md).
@@ -52,7 +52,7 @@ Source: [NeonRules.gd](../../games/games/neon_vector/NeonRules.gd) (`lane_step`,
 | Kid lane step | **3.5**, exactly 50% of the ordinary 7; starts at sensor resistance 7 |
 | Kid lanes 1–6 | **7–10 / 11–13 / 14–17 / 18–20 / 21–24 / 25–27**; alternating four/three integer readings, no gaps or overlaps |
 | Kid interval formula | Lane `n`: `ceil(7 + (n−1) × 3.5)` through `ceil(7 + n × 3.5) − 1`; values outside 7–27 do not score |
-| Kid scope | New snapshots use `kidModeVersion: 2`: resistance 7–27 and explicit cadence bands. Charge still uses 15 W /45 rpm; scoring 18 pays adult points per percentage while preserving the Kid star-credit weight. Same geometry, speed mapping and half-size bomb clearance/blast depth. No physical-knob adjustment. Older Kid snapshots retain 0–20 and their original targets/rewards. |
+| Kid scope | New snapshots use `kidModeVersion: 3`, resistance 7–27 and explicit cadence bands. Charge uses 15 W / 45 rpm. Scoring 18 pays adult points per percentage with Kid star weights. Bomb distance and clearance both scale with travel. V2 keeps the same bands at 1× speed. V1 retains 0–20 and its earlier targets and rewards. |
 | Kid cadence | Warm-up **40–50 rpm**; work lanes 1–2 **50–60**, lanes 3–4 **45–55**, lanes 5–6 **40–50**. Sweet spot remains midpoint ±3 rpm. Saved older rides keep their original bands. |
 | Selector order | First row Kid / Light / Moderate; second row Hard / Challenging / Extreme; same existing button style, 34 px type, 120 px minimum height, 24 px gaps |
 | Lane settling | 100 ms before scoring in a new lane; saved course ≤13 retains 150 ms |
@@ -62,7 +62,7 @@ Source: [NeonRules.gd](../../games/games/neon_vector/NeonRules.gd) (`lane_step`,
 | Warm-up cadence | 75–95 rpm; current generator's warm-up cadence section is in lane 2 |
 | Cadence sweet spot | Band midpoint ±3 rpm inclusive, +20% cadence score; no change to stars |
 | Minimum cadence for section points | 20 rpm |
-| Speed cap | 140 rpm → 60 km/h in rules; visual stretch 3×, approximately 112 mph on the HUD |
+| Speed cap | 112 rpm for Kid v3 or 140 rpm otherwise → 60 km/h in rules. Visual stretch 3×, approximately 112 mph on the HUD |
 | Lane width | 4.2 world metres |
 | Within-lane travel | Centre ±28% of a lane (±1.176 world metres) |
 | Steering follow rate | **24/s**; **40/s** for 0.18 s after crossing a lane threshold. 90% response in about 96 ms / 58 ms after a received change; frame-rate independent, no prediction |
@@ -118,10 +118,10 @@ Source: [LaneSmashBarrage.gd](../../games/games/neon_vector/LaneSmashBarrage.gd)
 | Charge / fire | Charge 2 s; first charge at zone start −2 s, fire at entry; second charge at +16 s, fire at +18 s |
 | Normal flight | 9 s after firing, 11 s after lock |
 | Fixed clearance requirement | From each shot lock, cover more than 111.310 rules-metres in lanes 3–4 or 91.667 in lanes 5–6 within 11 s. Equivalent average 85 / 70 rpm, centred in the upper half of Pedal Speed; never derived from incoming speed |
-| Kid fixed clearance | Half the adult distance: 55.655 / 45.833 rules-metres, equivalent average 42.5 / 35 rpm; same 11 s deadline |
+| Kid fixed clearance | Kid v3 requires 69.568 / 57.292 rules-metres in lanes 3–4 / 5–6. Earlier tuning requires 55.655 / 45.833. Both use 42.5 / 35 rpm over 11 s |
 | Pace recommendation | Fixed average +10 rpm adult / +5 Kid for headroom. Actual integrated distance determines the result. Saved scoring 15 retains 80/65 rpm (Kid 40/32.5); scoring 14 retains 90/75 rpm (Kid 45/37.5); scoring ≤13 retains the prior two-second rolling cadence target |
 | Wrong-lane drop | At firing or entry into an unresolved blast footprint: strike within 450 ms, or earlier if the original impact is sooner; cannot be cancelled by steering afterward |
-| Full-width footprint | Adult blast half-length 20 rules-metres / Kid 10; rider margin 1.5. Center is lock distance + required distance − clearance margin |
+| Full-width footprint | Half-length in rules-metres is 20 for adults, 12.875 for Kid v3 and 10 for earlier Kid. Add a 1.5 m rider margin. Center is lock distance + required distance − clearance margin |
 | Successful pass | After launch, nonrapid shot, rider distance strictly greater than `targetMeters + clearance_margin(shot)`; +3,600 immediately, once (saved course ≤13: +1,800) |
 | Holding behind | Safe at impact: zero points and full avoidance star credit |
 | Hit | Up to −1,800 points, zero floor; no avoidance star credit |

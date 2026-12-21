@@ -48,7 +48,7 @@ static func for_difficulty(data: Dictionary, difficulty: String) -> Dictionary:
 	var adjusted := data.duplicate(true)
 	# Only new current courses opt in. Saved Kid snapshots keep their original tuning.
 	var current := int(data.get("courseVersion", 0)) >= 20
-	if current: adjusted.kidModeVersion = 2
+	if current: adjusted.kidModeVersion = 3
 	else: adjusted.kidCadencePercent = 50
 	for event: Dictionary in adjusted.events:
 		if event.type != "hold": continue
@@ -101,7 +101,7 @@ static func validate(course: Dictionary) -> Array[String]:
 			errors.append("Missing %s" % field)
 	if not _integer(course.get("schemaVersion")) or int(course.schemaVersion) != VERSION or not _integer(course.get("courseVersion")) or int(course.get("courseVersion", 0)) < 1:
 		errors.append("Unsupported course version")
-	if course.has("kidModeVersion") and (not _integer(course.kidModeVersion) or int(course.kidModeVersion) != 2 or int(course.get("courseVersion", 0)) < 20 or course.has("kidCadencePercent")):
+	if course.has("kidModeVersion") and (not _integer(course.kidModeVersion) or int(course.kidModeVersion) not in [2, 3] or int(course.get("courseVersion", 0)) < 20 or course.has("kidCadencePercent")):
 		errors.append("Unsupported Kid mode tuning")
 	if not _integer(course.get("durationMs")) or int(course.get("durationMs", 0)) <= 0 or int(course.get("durationMs", 0)) > 1800000 or int(course.get("durationMs", 0)) % 10 != 0:
 		errors.append("Duration must be positive whole 10 ms ticks")

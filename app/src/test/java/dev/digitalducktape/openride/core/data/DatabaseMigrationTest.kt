@@ -376,7 +376,7 @@ class DatabaseMigrationTest {
         // Room validates every table against its entities on open, so a migration that misses
         // a column, an index or a foreign key fails here.
         val room = Room.databaseBuilder(context, OpenRideDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
             .allowMainThreadQueries()
             .build()
         try {
@@ -412,7 +412,7 @@ class DatabaseMigrationTest {
         helper = null
 
         val room = Room.databaseBuilder(context, OpenRideDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
             .allowMainThreadQueries()
             .build()
         try {
@@ -432,6 +432,57 @@ class DatabaseMigrationTest {
     @Test
     fun `upgrade from build 36 clears scores again only once and keeps new scores`() = runTest {
         assertScoreResetFrom(10)
+    }
+
+    @Test
+    fun `only Kid scores including pending checkpoints reset once on upgrade from 11`() = runTest {
+        val name = "kid-reset.db"
+        context.deleteDatabase(name)
+        val old = openV1Database(name)
+        listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
+            MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11).forEach { it.migrate(old) }
+        old.version = 11
+        old.execSQL("INSERT INTO profiles (id, name, avatarEmoji, avatarColor, ftp) VALUES (1,'Rider','R',0,150)")
+        old.execSQL("INSERT INTO rides (id, profileId, startEpochMs, durationSec, avgCadence, maxCadence, avgPower, maxPower, avgResistance, outputKj) VALUES (1,1,0,600,80,100,150,200,40,90.0)")
+        old.execSQL("INSERT INTO ride_samples (rideId,tSec,cadence,resistance,power) VALUES (1,0,80,40,150)")
+        fun payload(tier: String) = """{"title":"kid","result":{"difficulty": "$tier"},"ghost":[[0,0,0,0]]}"""
+        for (tier in listOf("kid", "light", "moderate", "hard", "challenging", "extreme")) {
+            for (status in listOf("pending","completed","ended","interrupted")) {
+                old.execSQL("INSERT INTO neon_attempts VALUES (?,1,?,'ls_10_01',?,99,600000,1,?)",
+                    arrayOf("$tier-$status", tier, status, payload(tier)))
+            }
+        }
+        fun segment(index: Int, game: String, plan: String?, stats: String) {
+            old.execSQL("INSERT INTO game_results (rideId,segmentIndex,gameId,role,difficulty,startSec,durationSec,score,stars,skipped,statsJson,planId) VALUES (1,?,?,'work','standard',0,600,99,3,0,?,?)",
+                arrayOf(index, game, stats, plan))
+        }
+        val plan = "neon:ls_15_02:v7:kid:f150:e1:s6"
+        segment(0, "neon_vector", plan, "{}")
+        segment(1, "neon_vector", null, """{"neon":{"difficulty":"kid"}}""")
+        segment(2, "neon_vector", null, """{"neon":{"difficulty":"hard","title":"kid"}}""")
+        segment(3, "demo", plan, """{"neon":{"difficulty":"kid"}}""")
+        segment(4, "neon_vector", null, "{malformed")
+        helper?.close()
+        helper = null
+        fun reopen() = Room.databaseBuilder(context, OpenRideDatabase::class.java, name)
+            .addMigrations(MIGRATION_11_12).allowMainThreadQueries().build()
+        val kid = NeonAttempt("new-kid", 1, "kid", "ls_10_01", "completed", 120, 600000, 2, payload("kid"))
+        val db = reopen()
+        try {
+            assertEquals(20, db.neonAttemptDao().getAllOnce().size)
+            assertNull(db.neonAttemptDao().best(1, "kid"))
+            assertEquals(payload("challenging"), db.neonAttemptDao().best(1, "challenging")?.payloadJson)
+            assertEquals(listOf(2,3,4), db.gameResultDao().getForRide(1).map { it.segmentIndex })
+            assertEquals("Rider", db.profileDao().getById(1)?.name)
+            assertEquals(1, db.rideDao().getAllRidesOnce().size)
+            assertEquals(1, db.rideDao().getAllSamplesOnce().size)
+            db.neonAttemptDao().insert(kid)
+        } finally { db.close() }
+        val after = reopen()
+        try {
+            assertEquals(kid, after.neonAttemptDao().best(1, "kid"))
+        } finally { after.close() }
+        context.deleteDatabase(name)
     }
 
     private suspend fun assertScoreResetFrom(sourceVersion: Int) {
@@ -457,7 +508,7 @@ class DatabaseMigrationTest {
         helper = null
         fun reopen() = Room.databaseBuilder(context, OpenRideDatabase::class.java, name)
             .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
-                MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+                MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
             .allowMainThreadQueries().build()
         val room = reopen()
         val newScore = NeonAttempt("new-score", 1, "new-key", "ls_10_01", "completed", 155000, 600000, 2, "{\"ghost\":[[0,0,0,0]]}")

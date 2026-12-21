@@ -64,7 +64,7 @@ func test_all_new_kid_tracks_use_readable_cadence_and_leave_adults_unchanged() -
 			var hash_before := NeonCourse.fingerprint(data)
 			var kid := NeonCourse.for_difficulty(data, "kid")
 			assert_array(NeonCourse.validate(kid)).override_failure_message(id).is_empty()
-			assert_int(int(kid.get("kidModeVersion", 0))).is_equal(2)
+			assert_int(int(kid.get("kidModeVersion", 0))).is_equal(3)
 			assert_dict(NeonCourse.for_difficulty(kid, "kid")).is_equal(kid)
 			for i in data.events.size():
 				var e: Dictionary = kid.events[i]
@@ -118,7 +118,7 @@ func test_kid_hud_guidance_and_replay_benchmarks_use_the_saved_bands() -> void:
 		for lane in 6: assert_vector(adult.lane_band(lane)).is_equal(Vector2i(start+7*lane, start+7*lane+6))
 
 func test_malformed_kid_profiles_cannot_silently_change_saved_rules() -> void:
-	for value in [1, 3, 2.5, "2"]:
+	for value in [1, 4, 2.5, "2"]:
 		var course := NeonCourse.load_course("ls_10_01")
 		course.kidModeVersion = value
 		assert_array(NeonCourse.validate(course)).is_not_empty()

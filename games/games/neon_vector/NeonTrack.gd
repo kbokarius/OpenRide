@@ -489,7 +489,12 @@ func _update_completions(delta: float) -> void:
 	var strike := space.barrage_view.take_feedback()
 	if not strike.is_empty():
 		_completion_kind = "bomb" if bool(strike.hit) else "evade"
-		_completion_text = ("−%s" % HudTheme.grouped(absi(int(strike.points))) if int(strike.points) < 0 else "BOMB HIT") if bool(strike.hit) else ("PASSED +%s" % HudTheme.grouped(int(strike.points)) if int(strike.points) > 0 else "BLAST AVOIDED")
+		if bool(strike.hit):
+			_completion_text = "CAUGHT" if rules.tier == "kid" else "BOMB HIT"
+			if int(strike.points) < 0: _completion_text = "−%s" % HudTheme.grouped(absi(int(strike.points)))
+		else:
+			_completion_text = "ROBOT DODGED" if rules.tier == "kid" else "BLAST AVOIDED"
+			if int(strike.points) > 0: _completion_text = "PASSED +%s" % HudTheme.grouped(int(strike.points))
 		_completion_age = 0.0
 		if bool(strike.hit): _danger = 1.0
 		blast_resolved.emit(bool(strike.hit), int(strike.points))

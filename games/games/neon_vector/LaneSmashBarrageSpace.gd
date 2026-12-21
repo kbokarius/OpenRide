@@ -18,6 +18,7 @@ var _plasma: ShaderMaterial
 var _zone: MeshInstance3D
 var _zone_material: ShaderMaterial
 var _shot_id := ""
+var _last_ms := -1
 var _source := Vector3.ZERO
 var _target := Vector3.ZERO
 var _control := Vector3.ZERO
@@ -59,6 +60,10 @@ func _hide() -> void:
 	for pool in [_dots, _trail, _orb]: pool.multimesh.visible_instance_count = 0
 
 func update_view(rules: NeonRules, _delta: float) -> void:
+	if rules.elapsed_ms < _last_ms:
+		_shot_id = ""
+		_feedback = {}
+	_last_ms = rules.elapsed_ms
 	var shot := rules.barrage.current_shot()
 	if shot.is_empty():
 		_hide()
@@ -79,6 +84,78 @@ func update_view(rules: NeonRules, _delta: float) -> void:
 		_impact_done = false
 		_feedback_done = false
 		_feedback = {}
+	_zone.visible = true
+	_zone_material.set_shader_parameter("progress", clampf(float(now - int(shot.lockMs)) / LaneSmashBarrage.WARNING_MS, 0, 1))
+	_zone_material.set_shader_parameter("visibility", smoothstep(0.0, 0.5, (now - int(shot.lockMs)) / 1000.0) * (1.0 - smoothstep(0.25, 1.0, since_impact)))
+	_zone_material.set_shader_parameter("detonation", (1.0 - smoothstep(0.0, 0.6, since_impact)) if since_impact >= 0 else 0.0)
+	if rules.tier == "kid":
+		_chase(rules, shot, now)
+	else:
+		_projectile(rules, shot, now, since_impact)
+	if bool(shot.resolved) and now >= int(shot.impactMs) and not _impact_done:
+		_impact_done = true
+		effects_count += 1
+		var ground: Basis = space.road_basis(float(shot.targetMeters))
+		if shot.get("rapid", false):
+			var lateral := (int(shot.rapidLaneIndex) - 2.5) * NeonSpace.LANE_WIDTH
+			var point: Vector3 = space.pose(float(shot.targetMeters), lateral, 0.7).origin
+			space._explode(point, ENERGY, 32, 1.4)
+			space.fx.blast(point, ground, ENERGY, 2.4, 0.55)
+			space.fx.beam(point, ground, ENERGY, 8.0, 0.45)
+		else:
+			for lane_x in [-6.0, 0.0, 6.0]:
+				space._explode(space.pose(float(shot.targetMeters), lane_x, 0.8).origin, ENERGY, 32, 2.6)
+				space.fx.blast(space.pose(float(shot.targetMeters) + lane_x * 0.6, lane_x, 1.5).origin, ground, ENERGY.lerp(LaneSmashLook.DANGER, 0.3), 7.5 if lane_x == 0.0 else 5.5, 0.85)
+			space.fx.beam(space.pose(float(shot.targetMeters), 0, 0.1).origin, ground, ENERGY, 26.0, 0.9)
+		# The knock is felt hardest inside the blast and only faintly from a safe distance.
+		space.shake(0.9 if bool(shot.hit) else 0.3)
+	if bool(shot.resolved) and not _feedback_done:
+		_feedback_done = true
+		_feedback = {"hit": shot.hit, "points": shot.points,
+			"anchor": space.pose(space.distance + LaneSmashBike.FRONT_REACH / NeonSpace.STRETCH, (rules.selected_lane - 2.5) * NeonSpace.LANE_WIDTH, 2.5).origin,
+			"up": space.road_basis(space.distance).y}
+
+
+## Kid keeps the attack clock, locked landing zone and feedback. Only the actor changes.
+func _chase(rules: NeonRules, shot: Dictionary, now: int) -> void:
+	attacker.visible = false
+	_dots.multimesh.visible_instance_count = 0
+	_orb.multimesh.visible_instance_count = 0
+	_trail.multimesh.visible_instance_count = 0
+	var rapid := bool(shot.get("rapid", false))
+	var lane := int(shot.rapidLaneIndex) if rapid else rules.barrage.target_lane()
+	var lateral := (lane - 2.5) * NeonSpace.LANE_WIDTH
+	if rapid and not _rapid_started:
+		_rapid_started = true
+		_zone.mesh = _landing_mesh(float(shot.targetMeters), lane, float(shot.get("halfLength", LaneSmashBarrage.HALF_LENGTH)))
+	# A rider inside the danger strip gets tagged at their actual position.
+	# A rider hanging back sees the attacker dive into the empty lane ahead.
+	var near_edge := float(shot.get("originalTargetMeters", shot.targetMeters)) - LaneSmashBarrage.clearance_margin(shot)
+	var chase_lane := rules.barrage.target_lane()
+	var target: Vector3 = space.pose(maxf(space.distance, near_edge), (chase_lane - 2.5) * NeonSpace.LANE_WIDTH, 0.22).origin
+	if rapid:
+		# A late wrong-lane strike may redirect a robot already in its normal dive.
+		var redirect := clampf(float(now - int(shot.rapidMs)) / maxi(1, int(shot.impactMs) - int(shot.rapidMs)), 0.0, 1.0)
+		target = target.lerp(space.pose(float(shot.targetMeters), lateral, 0.22).origin, smoothstep(0.0, 1.0, redirect))
+	var render := LaneSmashChase.pose(shot, now, space.camera.transform, chase_lane, target, space.reduced_motion, space.rider.position)
+	if render.is_empty(): return
+	var at: Transform3D = render.at
+	var alpha := float(render.alpha)
+	space.rivals.place(at, int(render.variant), alpha)
+	# Twin, tapered jets make the pursuer readable even during the quick dive.
+	var steps := 4 if space.reduced_motion else 12
+	for i in steps:
+		var t := float(i) / steps
+		var radius := (1.0 - t) * 0.24
+		var color := Color(Color.WHITE.lerp(ENERGY, smoothstep(0.0, 0.45, t)), alpha * (1.0 - t))
+		for side in 2:
+			var jet := Vector3(-0.58 if side == 0 else 0.58, 0.32 - t * 1.5, -0.38 - t * 0.7)
+			_trail.multimesh.set_instance_transform(i * 2 + side, at * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * radius), jet))
+			_trail.multimesh.set_instance_color(i * 2 + side, color)
+	_trail.multimesh.visible_instance_count = 2 * steps
+
+
+func _projectile(rules: NeonRules, shot: Dictionary, now: int, since_impact: float) -> void:
 	var charge := clampf(float(now - int(shot.lockMs)) / LaneSmashBarrage.CHARGE_MS, 0, 1)
 	var since_fire := (now - int(shot.fireMs)) / 1000.0
 	# Keep the shooter solid for the entire nine-second flight and the impact. Previously
@@ -111,10 +188,6 @@ func update_view(rules: NeonRules, _delta: float) -> void:
 		_rapid_started = true
 	var flight := flight_progress(float(now - int(shot.fireMs)) / (LaneSmashBarrage.WARNING_MS - LaneSmashBarrage.CHARGE_MS))
 	if _rapid_started: flight = clampf(float(now - int(shot.rapidMs)) / maxi(1, int(shot.impactMs) - int(shot.rapidMs)), 0, 1)
-	_zone.visible = true
-	_zone_material.set_shader_parameter("progress", clampf(float(now - int(shot.lockMs)) / LaneSmashBarrage.WARNING_MS, 0, 1))
-	_zone_material.set_shader_parameter("visibility", smoothstep(0.0, 0.5, (now - int(shot.lockMs)) / 1000.0) * (1.0 - smoothstep(0.25, 1.0, since_impact)))
-	_zone_material.set_shader_parameter("detonation", (1.0 - smoothstep(0.0, 0.6, since_impact)) if since_impact >= 0 else 0.0)
 	_plasma.set_shader_parameter("phase", now / 1000.0)
 	var dot_alpha := lerpf(0.28, 0.14, smoothstep(-0.2, 0.6, since_fire)) * smoothstep(0.2, 1.4, since_lock) * (1.0 - smoothstep(-0.2, 0.15, since_impact))
 	for i in 40:
@@ -142,28 +215,7 @@ func update_view(rules: NeonRules, _delta: float) -> void:
 	else:
 		_orb.multimesh.visible_instance_count = 0
 		_trail.multimesh.visible_instance_count = 0
-	if bool(shot.resolved) and now >= int(shot.impactMs) and not _impact_done:
-		_impact_done = true
-		effects_count += 1
-		var ground: Basis = space.road_basis(float(shot.targetMeters))
-		if shot.get("rapid", false):
-			var lateral := (int(shot.rapidLaneIndex) - 2.5) * NeonSpace.LANE_WIDTH
-			var point: Vector3 = space.pose(float(shot.targetMeters), lateral, 0.7).origin
-			space._explode(point, ENERGY, 32, 1.4)
-			space.fx.blast(point, ground, ENERGY, 2.4, 0.55)
-			space.fx.beam(point, ground, ENERGY, 8.0, 0.45)
-		else:
-			for lane_x in [-6.0, 0.0, 6.0]:
-				space._explode(space.pose(float(shot.targetMeters), lane_x, 0.8).origin, ENERGY, 32, 2.6)
-				space.fx.blast(space.pose(float(shot.targetMeters) + lane_x * 0.6, lane_x, 1.5).origin, ground, ENERGY.lerp(LaneSmashLook.DANGER, 0.3), 7.5 if lane_x == 0.0 else 5.5, 0.85)
-			space.fx.beam(space.pose(float(shot.targetMeters), 0, 0.1).origin, ground, ENERGY, 26.0, 0.9)
-		# The knock is felt hardest inside the blast and only faintly from a safe distance.
-		space.shake(0.9 if bool(shot.hit) else 0.3)
-	if bool(shot.resolved) and not _feedback_done:
-		_feedback_done = true
-		_feedback = {"hit": shot.hit, "points": shot.points,
-			"anchor": space.pose(space.distance + LaneSmashBike.FRONT_REACH / NeonSpace.STRETCH, (rules.selected_lane - 2.5) * NeonSpace.LANE_WIDTH, 2.5).origin,
-			"up": space.road_basis(space.distance).y}
+
 
 func curve(t: float) -> Vector3:
 	return (1.0 - t) * (1.0 - t) * _source + 2.0 * t * (1.0 - t) * _control + t * t * _target

@@ -22,7 +22,7 @@ static func read(rules: NeonRules) -> Dictionary:
 	if not rules.barrage.active or not rules.pause_reason.is_empty(): return {}
 	var shot := rules.barrage.current_shot()
 	if shot.is_empty():
-		return {"id": str(rules.barrage.section.barrageId), "state": "prepare", "offset": 0.0,
+		return {"id": str(rules.barrage.section.barrageId), "state": "prepare", "offset": 0.0, "chase": rules.tier == "kid",
 			"seconds": maxi(0, ceili((int(rules.barrage.section.startMs) - rules.elapsed_ms) / 1000.0)),
 			"prompt": "GET READY", "detail": "Pass the red zone" if rules.scoring_version >= 14 else "Change pace to dodge"}
 	var offset := rules.barrage.projected_offset(rules)
@@ -32,7 +32,7 @@ static func read(rules: NeonRules) -> Dictionary:
 	if bool(shot.resolved):
 		state = str(shot.outcome)
 		offset = float(shot.get("resolvedRiderMeters", shot.impactRiderMeters)) - float(shot.targetMeters)
-		prompt = {"passed": "PASSED", "held_back": "AVOIDED", "hit": "BOMB HIT"}.get(state, "KEEP PEDALLING")
+		prompt = {"passed": "PASSED", "held_back": "AVOIDED", "hit": "CAUGHT" if rules.tier == "kid" else "BOMB HIT"}.get(state, "KEEP PEDALLING")
 		detail = ("+%d points" % int(shot.points)) if int(shot.points) > 0 else ("−%d points" % absi(int(shot.points)) if int(shot.points) < 0 else "No points")
 	elif shot.get("rapid", false):
 		state = "rapid"
@@ -40,7 +40,7 @@ static func read(rules: NeonRules) -> Dictionary:
 		detail = "Follow the lit lane"
 	elif (offset if shot.get("paceMode", "") == "fixed_distance" else absf(offset)) > LaneSmashBarrage.clearance_margin(shot) + 2.0:
 		prompt = "KEEP THIS PACE"
-	return {"id": str(shot.shotId), "state": state, "offset": offset,
+	return {"id": str(shot.shotId), "state": state, "offset": offset, "chase": rules.tier == "kid",
 		"safeEdge": LaneSmashBarrage.clearance_margin(shot),
 		"seconds": maxi(0, ceili((int(shot.impactMs) - rules.elapsed_ms) / 1000.0)), "prompt": prompt, "detail": detail}
 
@@ -68,7 +68,7 @@ func paint(canvas: CanvasItem, caps: Font, digits: Font, look: LaneSmashMenuThem
 	_style.bg_color = Color(LaneSmashMenuTheme.SURFACE, 0.94 * alpha)
 	_style.border_color = Color(tone, 0.7 * alpha)
 	canvas.draw_style_box(_style, Rect2(origin, SIZE))
-	_center_text(canvas, caps, "BOMB ZONE", origin, 38, 27, LaneSmashMenuTheme.TEXT)
+	_center_text(canvas, caps, "ROBOT CHASE" if target.get("chase", false) else "BOMB ZONE", origin, 38, 27, LaneSmashMenuTheme.TEXT)
 	var subtitle := "%d s TO IMPACT" % int(target.seconds)
 	if state == "prepare": subtitle = "STARTS IN %d s" % int(target.seconds)
 	elif state in ["passed", "held_back", "hit"]: subtitle = "RESULT"
@@ -85,8 +85,8 @@ func paint(canvas: CanvasItem, caps: Font, digits: Font, look: LaneSmashMenuThem
 		canvas.draw_rect(Rect2(track.position.x, track.position.y + i * track.size.y / 36.0, track.size.x, track.size.y / 36.0 + 0.1), Color(tint.lightened((1.0 - fraction) * 0.08), bright * alpha))
 	for y in [red_top, red_bottom]:
 		canvas.draw_line(Vector2(track.position.x - 4, y), Vector2(track.end.x + 4, y), Color(RED.lightened(0.25), alpha), 2, true)
-	for row: Array in [["PASS", 116, GREEN], ["+ POINTS", 141, GREEN], ["BLAST", 209, RED], ["BEHIND", 284, LaneSmashMenuTheme.TEXT_MUTED], ["NO POINTS", 309, LaneSmashMenuTheme.TEXT_MUTED]]:
-		canvas.draw_string(caps, origin + Vector2(102, row[1]), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 23 if row[0] in ["PASS", "BLAST", "BEHIND"] else 19, Color(row[2], alpha))
+	for row: Array in [["PASS", 116, GREEN], ["+ POINTS", 141, GREEN], ["CATCH" if target.get("chase", false) else "BLAST", 209, RED], ["BEHIND", 284, LaneSmashMenuTheme.TEXT_MUTED], ["NO POINTS", 309, LaneSmashMenuTheme.TEXT_MUTED]]:
+		canvas.draw_string(caps, origin + Vector2(102, row[1]), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 23 if row[0] in ["PASS", "BLAST", "CATCH", "BEHIND"] else 19, Color(row[2], alpha))
 	if state != "prepare":
 		var y := track.end.y - track.size.y * level(shown_offset)
 		canvas.draw_line(Vector2(track.position.x - 8, y), Vector2(track.end.x + 8, y), Color("08121e", alpha), 12, true)

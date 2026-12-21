@@ -36,6 +36,8 @@ var max_barrage_bonus_units := 0
 var score_scale := 1
 const MAX_SPEED_MPS := 60.0 / 3.6
 const MAX_CADENCE := 140.0
+const KID_TRAVEL_SCALE := 1.25
+var travel_scale := 1.0
 var distance_units := 0 # micrometres, integer integration independent of render rate
 var distance_based := false
 var speed_kph := 0.0
@@ -145,6 +147,8 @@ func configure(data: Dictionary, difficulty_id: String, watts: float) -> Array[S
 	barrage.configure(course)
 	tier = difficulty_id
 	kid_mode_version = int(course.get("kidModeVersion", 1)) if tier == "kid" else 1
+	# Scale road travel only. Cadence checks, power, and the crank still use real RPM.
+	travel_scale = KID_TRAVEL_SCALE if kid_mode_version >= 3 else 1.0
 	reference_power = watts
 	elapsed_ms = 0
 	distance_units = 0
@@ -314,7 +318,7 @@ func _tick() -> void:
 		return
 	var travel_step := 0
 	if distance_based:
-		speed_kph = clampf(rpm / MAX_CADENCE * 60.0, 0, 60)
+		speed_kph = clampf(rpm * travel_scale / MAX_CADENCE * 60.0, 0, 60)
 		var exact_travel := speed_kph / 3.6 * TICK * 1000 + _distance_remainder
 		travel_step = floori(exact_travel)
 		_distance_remainder = exact_travel - travel_step

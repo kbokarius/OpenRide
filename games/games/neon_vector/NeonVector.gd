@@ -42,7 +42,7 @@ func info() -> GameInfo:
 	var i := GameInfo.new()
 	i.id = "neon_vector"
 	i.title = "Lane Smash"
-	i.how_to = "Turn resistance to change lanes. Collect points, match cadence targets and build power in the marked lane. Avoid red bombs. During Incoming Fire, change pace to dodge the marked blast. Hits cost points. Pass the blast to earn a bonus; hanging back avoids damage without earning points."
+	i.how_to = "Turn resistance to change lanes. Knock robots off gold pads, match pedal speed and build power in the lit lane. Avoid red mines. During Incoming Fire or Robot Chase, pass the red zone to score a bonus. Hanging back is worth zero. Hits cost points."
 	i.supports = ["minutes"]
 	i.min_sec = 300
 	i.max_sec = 1800
@@ -69,7 +69,7 @@ func ui_theme() -> GameTheme:
 
 
 func how_to_text(_segment: Dictionary) -> String:
-	return "Turn resistance to follow the highlighted lane.\nCollect points, match pedal speed and avoid bombs."
+	return "Turn resistance to follow the highlighted lane.\nHit gold robots, match pedal speed and avoid mines."
 
 
 func intro_visual() -> Control:

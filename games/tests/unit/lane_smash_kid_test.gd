@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Historical Kid v1 stays replayable. Current Kid v2 is covered by revision34.
+## Historical Kid v1 stays replayable. Revisions 34 and 36 cover the newer tuning.
 
 const BANDS := [Vector2i(0, 3), Vector2i(4, 6), Vector2i(7, 10), Vector2i(11, 13), Vector2i(14, 17), Vector2i(18, 20)]
 

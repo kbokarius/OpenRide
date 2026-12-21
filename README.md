@@ -2,7 +2,7 @@
 
 This personal fork opens directly into **Lane Smash**, a resistance-controlled cycling game with 100 named tracks, seeded random rides, best-ride ghosts, and reactive 3D scenery. Other games and the original workout/profile controls are unavailable.
 
-[Revision 35 / build 42](docs/specs/lane-smash-v35.md) enables the ghost and restores Lane Smash settings once. The score comparison stays visible when you hide the motorcycle. The new lane marker shows where an offscreen ghost is riding. See the [player guide](docs/LANE_SMASH.md) and [technical reference](docs/lane-smash/README.md).
+[Revision 36 / build 43](docs/specs/lane-smash-v36.md) adds Collect knockouts at all difficulties. Kid rides get 25% faster travel and flying robot chases. The upgrade resets Kid scores and ghosts once. See the [player guide](docs/LANE_SMASH.md) and [technical reference](docs/lane-smash/README.md).
 
 ---
 

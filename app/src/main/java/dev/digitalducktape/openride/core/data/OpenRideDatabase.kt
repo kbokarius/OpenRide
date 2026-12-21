@@ -5,10 +5,13 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.digitalducktape.openride.core.content.ContentSource
 import dev.digitalducktape.openride.core.content.ContentSourceDao
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 @Database(
     entities = [Profile::class, Ride::class, RideSample::class, ContentSource::class, GameResult::class, NeonAttempt::class],
-    version = 11,
+    version = 12,
     exportSchema = true,
 )
 abstract class OpenRideDatabase : RoomDatabase() {
@@ -172,5 +175,40 @@ val MIGRATION_10_11 = object : androidx.room.migration.Migration(10, 11) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("DELETE FROM neon_attempts")
         db.execSQL("DELETE FROM game_results WHERE gameId = 'neon_vector'")
+    }
+}
+
+/** Kid v3 changes travel speed. Reset only its predecessors' scores and ghosts once.
+ * The outer game difficulty is "standard" even on Kid rides. Inspect the nested result,
+ * and use the plan for skipped segments with no result. No changes to rides or samples.
+ */
+val MIGRATION_11_12 = object : androidx.room.migration.Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // Android 11 does not guarantee SQLite JSON functions. Filter candidates before
+        // parsing so the common adult case never loads the full ghost into memory.
+        fun tier(payload: String, field: String) = runCatching {
+            Json.parseToJsonElement(payload).jsonObject[field]?.jsonObject
+                ?.get("difficulty")?.jsonPrimitive?.content
+        }.getOrNull()
+
+        val attempts = mutableListOf<String>()
+        db.query("""SELECT attemptId, payloadJson FROM neon_attempts WHERE instr(payloadJson, '"kid"') > 0""").use { rows ->
+            while (rows.moveToNext()) {
+                if (tier(rows.getString(1), "result") == "kid") attempts.add(rows.getString(0))
+            }
+        }
+        attempts.forEach { db.execSQL("DELETE FROM neon_attempts WHERE attemptId = ?", arrayOf(it)) }
+
+        val results = mutableListOf<Long>()
+        db.query(
+            """SELECT rowid, statsJson, planId FROM game_results WHERE gameId = 'neon_vector'
+               AND (instr(statsJson, '"kid"') > 0 OR planId GLOB 'neon:*:kid:*')"""
+        ).use { rows ->
+            while (rows.moveToNext()) {
+                val difficulty = tier(rows.getString(1), "neon") ?: rows.getString(2)?.split(':')?.getOrNull(3)
+                if (difficulty == "kid") results.add(rows.getLong(0))
+            }
+        }
+        results.forEach { db.execSQL("DELETE FROM game_results WHERE rowid = ?", arrayOf(it)) }
     }
 }
