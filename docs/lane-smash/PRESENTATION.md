@@ -219,7 +219,7 @@ Animated library cards are 1040×232 on the 1920×1080 design stage, with a dedi
 
 ### Collect reactions
 
-In the unreleased update after build 43, the front wheel triggers one visual choice per Collect pad on every difficulty. A separate random generator keeps the sequence independent of course generation, scoring and ghosts. Pedal Speed, Power Burst, road mines and Robot Chase never roll for a reaction.
+In build 44 the front wheel triggers one visual choice per Collect pad on every difficulty. A separate random generator keeps the sequence independent of course generation, scoring and ghosts. Pedal Speed, Power Burst, road mines and Robot Chase never roll for a Collect reaction.
 
 - **Airborne, about 60%.** The six [original knockouts](../specs/lane-smash-v36.md#collect-contact) can launch left or right. Reduced motion uses a gentle lift.
 - **Run over, about 40%.** The front wheel compresses the robot to 8% of standing height. It stays fixed to the road, springs up slightly, then flattens again under the rear wheel. The beetle spreads widest, the brawler rebounds highest and the scavenger twists 0.4 turns. Reduced motion removes the rebound, twist and shake and dims the flash.
@@ -227,6 +227,10 @@ In the unreleased update after build 43, the front wheel triggers one visual cho
 The first hit has a 30% chance of a squish. Each consecutive flight adds 20 percentage points to that starting chance. Each consecutive squish subtracts 20 instead. This limits runs to four flights or two squishes. A rewind clears both animation pools and the streak.
 
 The rear wheel arrives after an estimated 4 world metres at the speed on contact, bounded to 80–500 ms. The robot rests 3 cm above the road, fades over the last 30% of its animation and retires 500 ms after the second press, even if the rider stops. The scene keeps at most four airborne and four flattened robots.
+
+### Pedal Speed blade
+
+The mint crescent activates when the motorcycle settles in the target lane and cadence is within the inclusive range. The sweet spot brightens the blade. Charging robots appear on alternate arrows, including the finish. They split into independently moving pieces on a valid hit or escape intact. See [revision 37](../specs/lane-smash-v37.md) for timings, marker selection and transition behavior.
 
 ### Robot Chase
 

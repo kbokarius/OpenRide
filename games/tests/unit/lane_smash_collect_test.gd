@@ -78,4 +78,35 @@ func test_reaction_mix_limits_streaks_and_clears_on_rewind() -> void:
 	assert_int(rivals._squishes.size()).is_equal(LaneSmashRivals.MAX_SQUISHED)
 	rivals.clear()
 	assert_array(rivals._squishes).is_empty()
+	assert_int(rivals._streak).is_zero()
 	for pool in rivals._pools: assert_int(pool.visible_instance_count).is_zero()
+
+
+func test_no_random_draw_for_misses_ghost_sensor_loss_or_repeated_frames() -> void:
+	var space: NeonSpace = auto_free(NeonSpace.new())
+	add_child(space)
+	space._warming = false
+	var rng := space.rivals.squish_rng
+	rng.seed = 9
+	var rules := NeonRules.new()
+	var data := NeonCourse.for_difficulty(NeonCourse.load_course("ls_10_01"), "kid")
+	assert_array(rules.configure(data, "kid", 150)).is_empty()
+	var event := rules.current_event()
+	var lane := int(event.laneIndex)
+	var first := int(event.startMs) * 0.001 * NeonRules.MAX_SPEED_MPS
+	first -= (NeonSpace.wheel_contact_reach("cruise") + 0.16) / NeonSpace.STRETCH
+	for mode in ["miss", "paused", "live"]:
+		var visual := lane + 1 if mode == "miss" else lane
+		var before := rng.state
+		rules.distance_units = roundi((first - 0.2) * 1000000)
+		space.update_view(rules, 0.05, visual, lane, true, "")
+		if mode == "paused": rules.pause("sensor")
+		rules.distance_units = roundi((first + 0.1) * 1000000)
+		space.update_view(rules, 0.05, visual, lane, true, "")
+		assert_bool(rng.state != before).is_equal(mode == "live")
+		var after := rng.state
+		space.update_view(rules, 0.05, visual, lane, true, "")
+		assert_int(rng.state).is_equal(after)
+		if mode == "paused": rules.resume()
+	assert_int(space.knockout_count).is_equal(1)
+	assert_int(space.slice_count).is_zero()

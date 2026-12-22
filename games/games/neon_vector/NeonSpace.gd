@@ -74,7 +74,9 @@ var sections: LaneSmashSections
 var bombs: LaneSmashBombs
 var barrage_view: LaneSmashBarrageSpace
 var rivals: LaneSmashRivals
+var blade: LaneSmashBlade
 var knockout_count := 0
+var slice_count := 0
 var gunfire_view: LaneSmashGunfire
 var portal_distance := 250.0
 var music_pulse := 0.0  ## 0..1 beat envelope from the jukebox; zero when music is silent
@@ -174,6 +176,8 @@ func _ready() -> void:
 	add_child(bombs)
 	rivals = LaneSmashRivals.new()
 	add_child(rivals)
+	blade = LaneSmashBlade.new()
+	add_child(blade)
 	barrage_view = LaneSmashBarrageSpace.new()
 	barrage_view.space = self
 	add_child(barrage_view)
@@ -308,9 +312,12 @@ func update_view(rules: NeonRules, delta: float, lane: float, ghost_lane: float,
 		ghost.transform = pose(distance + 3.5 / STRETCH if _warming else ghost_at, ((2.5 if _warming else ghost_lane) - 2.5) * LANE_WIDTH, 0.05)
 		# Ghost cadence is derived from distance and already contains the road boost.
 		ghost.animate(ghost_cadence / rules.travel_scale, delta, rules.travel_scale)
-	if rules.road_time_ms() < _previous_ms: rivals.clear()
-	rivals.begin_frame(delta, reduced_motion)
-	_events(rules, lane)
+	if rules.road_time_ms() < _previous_ms:
+		rivals.clear()
+		blade.clear()
+	var paused := not rules.pause_reason.is_empty()
+	rivals.begin_frame(0.0 if paused else delta, reduced_motion)
+	_events(rules, lane, delta)
 	sections.update_view(rules, delta, lane)
 	bombs.update_view(rules)
 	barrage_view.update_view(rules, delta)
@@ -576,11 +583,37 @@ func section_completed(kind: String, lane: int, at_ms: int) -> Vector3:
 	return pose(finish, (lane - 2.5) * LANE_WIDTH, 2.2).origin
 
 
-func _events(rules: NeonRules, visual_lane: float) -> void:
+## Only committed Pedal Speed arrows carry charging robots. Count backwards so
+## the finishing arrow always has one, and leave the entry arrow unobstructed.
+static func has_charger(tick: int, total: int) -> bool:
+	return tick > 0 and tick < total and (total - 1 - tick) % 2 == 0
+
+
+func _approach(anchor: float, remaining: float, lateral: float, style: int, alpha: float) -> void:
+	# Close an extra six road metres as the rider covers the final eighteen.
+	# Sample the track at the moving point, including on banked turns and loops.
+	var u := clampf(remaining / 18.0, 0.0, 1.0)
+	var rush := u * (2.0 - u) * (1.5 if reduced_motion else 6.0)
+	var at := pose(anchor + rush, lateral, 0.20)
+	if not reduced_motion:
+		var side := 1.0 if style % 2 else -1.0
+		var bank := sin(PI * u) * side
+		at = at.translated_local(Vector3(0.38 * bank, 0.60 * absf(bank), 0))
+		at.basis *= Basis(Vector3.BACK, 0.20 * bank)
+	rivals.charge(at, style, alpha * (1.0 - smoothstep(12.0, 18.0, remaining)) * smoothstep(-3.0, 0.0, remaining))
+
+
+func _events(rules: NeonRules, visual_lane: float, delta: float) -> void:
 	var counts := {"cruise": 0, "hold": 0, "charge": 0}
 	var glows := 0
 	var beat := 1.0 + music_pulse * 0.35
 	var now := rules.road_time_ms()
+	var paused := not rules.pause_reason.is_empty()
+	var blade_on := false
+	var sweet := false
+	var strike := false
+	var rpm := float(rules.latest.get("cadence", 0))
+	var speed := rules.speed_kph / 3.6 * STRETCH
 	if now < _previous_ms:
 		_collected.clear()
 		_previous_distance = -1.0
@@ -611,6 +644,14 @@ func _events(rules: NeonRules, visual_lane: float) -> void:
 			var spacing := 600 if bucket != "charge" else 850
 			var tick := maxi(0, ceili(float(now - 950 - start) / spacing))
 			var total := ceili(float(end - start) / spacing)
+			var cadence := kind == "hold" and not muted and not paused
+			var in_lane := absf(visual_lane - lane) < 0.38
+			var can_cut := cadence and in_lane and rules.settled_lane == lane and rpm >= 20.0 \
+					and rpm >= float(event.cadenceMin) and rpm <= float(event.cadenceMax)
+			if can_cut and now >= start and now < end and not rules.barrage.completing_section:
+				blade_on = true
+				var band := NeonRules.sweet_spot(event)
+				sweet = rules.scoring_version >= 8 and rpm >= band.x and rpm <= band.y
 			# The preceding section owns the shared boundary. Its finish target must
 			# clear before this section's first target, rather than stacking both there.
 			if kind != "pickup" and i > 0 and int(rules.events[i - 1].endMs) == start and int(rules.events[i - 1].laneIndex) == lane:
@@ -630,12 +671,25 @@ func _events(rules: NeonRules, visual_lane: float) -> void:
 				var contact := anchor - (wheel_contact_reach(bucket) + back_extent) / STRETCH
 				# Use the marker's identity, never its slot in the scrolling instance pool.
 				var rival := kind == "cruise" and not muted
-				var style := i * 37 + tick
-				if not rules.barrage.active and not _collected.has(key) and _previous_distance >= 0 and now - _previous_ms <= 250 and _previous_distance + 0.38 / STRETCH <= anchor + front_extent / STRETCH and distance >= contact and absf(visual_lane - lane) < 0.38:
+				var charger := cadence and has_charger(tick, total)
+				# Chargers skip every other tick. Flip parity between them without
+				# changing the model (style modulo three) or the Collect sequence.
+				var style := i * 37 + tick + (3 * ((tick >> 1) & 1) if charger else 0)
+				if not paused and not rules.barrage.active and not _collected.has(key) and in_lane \
+						and _previous_distance >= 0 and now - _previous_ms <= 250 \
+						and _previous_distance + 0.38 / STRETCH <= anchor + front_extent / STRETCH and distance >= contact:
 					_collected[key] = at
 					if rival:
 						knockout_count += 1
-						rivals.collect(pose(anchor, lateral, 0.22), style % 3, style, rules.speed_kph / 3.6 * STRETCH)
+						rivals.collect(pose(anchor, lateral, 0.22), style % 3, style, speed)
+					elif charger and _previous_distance < contact:
+						# The cursor may already point at the next section on the finish
+						# frame. Use this arrow's own band, never the incoming section's.
+						rivals.finish_charge(pose(anchor, lateral, 0.20), style, speed, can_cut)
+						if can_cut:
+							strike = true
+							slice_count += 1
+							fx.burst(pose(anchor, lateral, 1.55).origin, road_basis(anchor), GREEN, 15, 1.2)
 					_explode(pose(anchor, lateral, 0.65).origin, color)
 					target_hit.emit(bucket)
 				if _collected.has(key):
@@ -652,6 +706,8 @@ func _events(rules: NeonRules, visual_lane: float) -> void:
 				if rival and ahead > -4.0 and ahead < 65.0 and tint.a > 0.001:
 					var alpha := tint.a * smoothstep(-4.0, -1.0, ahead) * (1.0 - smoothstep(42.0, 65.0, ahead))
 					rivals.place(pose(anchor, lateral, 0.22), style % 3, alpha, float(style))
+				elif charger and contact - distance < 18.0 and contact - distance > -3.0 and tint.a > 0.001:
+					_approach(anchor, contact - distance, lateral, style, tint.a)
 				var n: int = counts[bucket]
 				var size := Vector3(2.25, 0.16, 0.32) if bucket == "cruise" else Vector3(1.15, 1.5, 1.15)
 				size.x *= LANE_WIDTH / 3.0
@@ -669,6 +725,11 @@ func _events(rules: NeonRules, visual_lane: float) -> void:
 				tick += 1
 	_previous_ms = now
 	_previous_distance = distance
+	if paused or rules.barrage.active:
+		blade.clear()
+	else:
+		if strike: blade.strike()
+		blade.update_view(rider.transform, delta, blade_on or strike, sweet, reduced_motion)
 	if _warming:
 		for key in counts:
 			if int(counts[key]) == 0:

@@ -2592,3 +2592,7 @@ On Android, Godot restores Lane Smash defaults once before applying the audio se
 ## Lane Smash robot encounters and Kid travel (revision 36 / build 43)
 
 [Revision 36](specs/lane-smash-v36.md) adds visual knockouts on Collect pads across all six tiers. Kid uses the incoming attack state for a flying robot chase. New Kid courses carry `kidModeVersion: 3` and scale travel and both attack boundaries by 1.25. Measured cadence stays independent of travel. Room 11→12 resets Kid game records once while preserving workouts and all adult records. The bridge payload stays at envelope 1.
+
+## Lane Smash blade and run-overs (revision 37 / build 44)
+
+[Revision 37](specs/lane-smash-v37.md) animates Collect and Pedal Speed contacts in Godot. No new Android bridge events, migrations, score resets or comparison keys are introduced. The upgrade from build 43 retains Room version 12 and envelope 1.

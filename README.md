@@ -2,7 +2,7 @@
 
 This personal fork opens directly into **Lane Smash**, a resistance-controlled cycling game with 100 named tracks, seeded random rides, best-ride ghosts, and reactive 3D scenery. Other games and the original workout/profile controls are unavailable.
 
-[Revision 36 / build 43](docs/specs/lane-smash-v36.md) adds Collect knockouts at all difficulties. Kid rides get 25% faster travel and flying robot chases. The upgrade resets Kid scores and ghosts once. See the [player guide](docs/LANE_SMASH.md) and [technical reference](docs/lane-smash/README.md).
+[Revision 37 / build 44](docs/specs/lane-smash-v37.md) adds charging robots and a cadence-controlled blade to Pedal Speed. Collect mixes knockaways and run-overs. Updating from build 43 preserves scores and ghosts at all difficulties. See the [player guide](docs/LANE_SMASH.md) and [technical reference](docs/lane-smash/README.md).
 
 ---
 

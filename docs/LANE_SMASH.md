@@ -1,6 +1,11 @@
 # Lane Smash
 
-**Unreleased Collect change.** Ride over a robot in the lit lane and it might fly off the track or squash flat under your tires. Both reactions earn the same points for riding in the lane. You don't need to change how you pedal.
+**New in [build 44](specs/lane-smash-v37.md)** on every difficulty
+
+- **Collect** robots fly off the track or squash under your tires at random. Either way, you earn the same points for riding in the lane.
+- **Pedal Speed** robots charge down the highlighted lane. Stay in that lane and within the displayed RPM range to activate the energy blade. The blade shines brighter in the sweet spot, where you earn the existing 20% bonus. If you miss the target, the robot gets away. Gunfire still applies the usual penalties.
+
+Updating from build 43 keeps your previous scores and ghosts, including Kid rides.
 
 [Build 43](specs/lane-smash-v36.md) puts robots on the gold Collect pads at every difficulty. In **Kid**, the motorcycle covers 25% more ground at the same cadence until it reaches the speed limit. The resistance and pedal targets stay the same.
 

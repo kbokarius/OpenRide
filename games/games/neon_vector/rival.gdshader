@@ -4,7 +4,8 @@ render_mode unshaded, cull_back;
 // Lane Smash rivals: one shader for the three robot MultiMeshes.
 // Vertex data: COLOR.rgb = sRGB albedo, COLOR.a < 0.5 gloss, >= 0.5 emissive.
 // UV.x = channel * 8 + pivot.x + 4, UV.y = pivot.y, UV2.x = pivot.z, UV2.y = channel parameter.
-// INSTANCE_CUSTOM = (phase, alpha, flash, knock).
+// INSTANCE_CUSTOM = (phase, alpha, flash, mode). Mode 0/1 is idle/flying.
+// Mint robots use 0.5 intact, 0.25 below the cut, 0.75 above.
 
 uniform float u_phase = 0.0;
 uniform float u_motion = 1.0;
@@ -15,6 +16,7 @@ uniform vec4 u_head = vec4(0.0, 2.0, 0.0, 0.3);
 
 varying vec3 v_col;
 varying vec4 v_fx;
+varying float v_cut;
 
 vec3 spin(vec3 v, vec3 a, float ang) {
 	float c = cos(ang);
@@ -37,7 +39,8 @@ void vertex() {
 	float ao = 1.0;
 	float flash = inst.z;
 
-	float knock = inst.w;
+	bool charger = inst.w > 0.125 && inst.w < 0.875;
+	float knock = step(0.875, inst.w);
 	float ph = fract(u_phase + inst.x);
 	float mo = u_motion * (1.0 - knock);
 	float fa = TAU * inst.x;
@@ -114,10 +117,21 @@ void vertex() {
 	VERTEX = p;
 	NORMAL = n;
 	v_col = pow(COLOR.rgb, vec3(2.2)) * ao;
+	v_cut = 1.0;
+	if (charger) {
+		// Repaint gold armour only. The face, lights and black joints stay distinct.
+		if (COLOR.r > 0.8 && COLOR.b < 0.5) {
+			v_col = mix(vec3(0.012,0.32,0.34), vec3(0.15,1.0,0.66), COLOR.g) * ao;
+		}
+		if (abs(inst.w - 0.5) > 0.125) {
+			v_cut = (p.y - 1.35) * sign(inst.w - 0.5);
+		}
+	}
 	v_fx = vec4(emis, gloss, inst.y, flash);
 }
 
 void fragment() {
+	if (v_cut < 0.0) { discard; }
 	float alpha = v_fx.z;
 	if (alpha < 0.995) {
 		float dth = fract(dot(floor(FRAGCOORD.xy), vec2(0.7548777, 0.5698403)));
@@ -141,5 +155,5 @@ void fragment() {
 	vec3 glow = v_col * 1.55 + vec3(0.10) + vec3(0.35) * (facing * facing * facing);
 	col = mix(col, glow, v_fx.x);
 	col = mix(col, vec3(1.25, 1.12, 0.72), v_fx.w);
-	ALBEDO = col;
+	ALBEDO = mix(vec3(0.7, 1.8, 1.45), col, smoothstep(0.0, 0.11, v_cut));
 }

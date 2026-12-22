@@ -9,6 +9,12 @@ const MAX_SQUISHED := 4
 const SQUISH := [Vector4(1.3, 1.08, 0.08, 0.05), Vector4(1.18, 1.3, 0.2, 0.0), Vector4(1.22, 1.22, 0.12, 0.4)]
 const FLAT := 0.08 # Squashed height as a fraction of standing height.
 const ROAD_Y := -0.19 # Pads sit 0.22 above the road. Rest just clear of it.
+# Pedal Speed shares the same robots. Values between idle (0) and flying (1)
+# select the mint suit and which part to keep in rival.gdshader.
+const CHARGING := 0.5
+const UPPER := 0.75
+const LOWER := 0.25
+const MAX_EXITS := 3
 const LOOP_S := 12.0
 const RIVAL_SHADER := preload("res://games/neon_vector/rival.gdshader")
 const MESHES := preload("res://games/neon_vector/LaneSmashRivalMeshes.gd")
@@ -20,6 +26,7 @@ var _pools: Array[MultiMesh] = []
 var _used := PackedInt32Array([0, 0, 0])
 var _flights: Array[Dictionary] = []
 var _squishes: Array[Dictionary] = []
+var _exits: Array[Dictionary] = []
 var _streak := 0 # Squishes in a row when positive, flights in a row when negative.
 var _time := 0.0
 var _reduced := false
@@ -60,7 +67,7 @@ func _ready() -> void:
 		mm.use_custom_data = true
 		mm.use_colors = true
 		mm.mesh = meshes[i]
-		mm.instance_count = 8 + MAX_FLYING + MAX_SQUISHED
+		mm.instance_count = 8 + MAX_FLYING + MAX_SQUISHED + 2 * MAX_EXITS
 		mm.visible_instance_count = 0
 		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mmi.multimesh = mm
@@ -76,6 +83,7 @@ func _ready() -> void:
 func clear() -> void:
 	_flights.clear()
 	_squishes.clear()
+	_exits.clear()
 	_streak = 0
 	_used.fill(0)
 	end_frame()
@@ -99,11 +107,48 @@ func begin_frame(delta: float, reduced_motion: bool) -> void:
 		body.age += delta
 		if body.age >= body.life: _squishes.remove_at(i)
 		else: _squish(body)
+	for i in range(_exits.size() - 1, -1, -1):
+		var body := _exits[i]
+		body.age += delta
+		if body.age >= body.life: _exits.remove_at(i)
+		else: _draw_exit(body)
 
 
 func place(at: Transform3D, variant: int, alpha: float, phase := 0.0) -> void:
 	# Use the pad identity, so camera motion never changes the animation phase.
 	_draw(at, variant, alpha, 0.0, fposmod(phase * 0.618034, 1.0), 0.0)
+
+
+func charge(at: Transform3D, style: int, alpha: float) -> void:
+	_draw(at, style % 3, alpha, 0.0, fposmod(style * 0.618034, 1.0), CHARGING)
+
+
+func finish_charge(at: Transform3D, style: int, speed: float, cut: bool) -> void:
+	if _exits.size() >= MAX_EXITS: _exits.pop_front()
+	var body := {"at": at, "style": style, "speed": speed, "cut": cut, "age": 0.0,
+			"life": 0.30 if _reduced else 0.64}
+	_exits.append(body)
+	_draw_exit(body)
+
+
+func _draw_exit(body: Dictionary) -> void:
+	var t := float(body.age) / float(body.life)
+	var style := int(body.style)
+	var at: Transform3D = body.at
+	if not body.cut:
+		# A miss veers away intact. It never adds a gunfire hit or another penalty.
+		var dodge := t * (2.0 - t) * (0.18 if _reduced else 1.0)
+		var side := -1.0 if style % 2 else 1.0
+		var p := Vector3(side * 2.0 * dodge, 7.5 * dodge, float(body.age) * 4.0)
+		charge(at * Transform3D(Basis(Vector3.BACK, -side * 0.7 * dodge), p),
+				style, 1.0 - smoothstep(0.14, 0.65, t))
+		return
+	var flash := (0.16 if _reduced else 0.58) * (1.0 - smoothstep(0.0, 0.18, t))
+	for half_index in 2:
+		var upper := half_index == 1
+		var part := LaneSmashBlade.split_pose(at, style % 3, style, upper, body.speed, t, _reduced)
+		_draw(part, style % 3, 1.0 - smoothstep(0.7, 1.0, t), flash,
+				fposmod(style * 0.618034, 1.0), UPPER if upper else LOWER)
 
 
 func hit(at: Transform3D, variant: int, seed_value: int, speed_mps: float) -> void:
