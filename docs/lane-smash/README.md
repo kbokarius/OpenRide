@@ -1,5 +1,7 @@
 # Lane Smash — living technical reference
 
+**Unreleased.** [Collect reactions](PRESENTATION.md#collect-reactions) now mix airborne knockouts with robots squashed under the tires on all six difficulties. The animation has no effect on points, stars, records or course generation.
+
 [Revision 36 / build 43](../specs/lane-smash-v36.md) adds Collect knockouts on every difficulty and Kid-only robot chases. New Kid mode v3 uses 1.25× road travel. Course 20, generator 16 and scoring 18 for Kid / 17 for adults remain in use.
 
 Room 11→12 clears only Kid attempts, ghosts and segment scores once. Adult records, workout telemetry and preferences carry forward. The [build 42 settings migration](../specs/lane-smash-v35.md) has its own one-time marker.

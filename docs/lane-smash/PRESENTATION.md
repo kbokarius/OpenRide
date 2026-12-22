@@ -211,10 +211,23 @@ The bomb meter displays the fixed required average from shot lock. Revision 29 u
 
 Animated library cards are 1040×232 on the 1920×1080 design stage, with a dedicated Power Burst count/level line above last/best scores. The selected panel repeats it for named/random tracks. Standard/Boosted/Supercharged mean 1×/2×/4× the original authored counts, independent of resistance difficulty. Existing theme accents, readable scrims, 34 px minimum text and hidden library scrollbars remain. Visual test runs keep music off in isolated preferences and mute local audio output.
 
-## Robot encounters (build 43)
+## Robot encounters
 
 `NeonSpace` submits Collect and chase characters to the same `LaneSmashRivals` pool. Gold contacts reuse the front-wheel test, existing burst of sparks and target sound. The ghost never triggers hits. A missed target stays attached to its pad. Knockouts move in the road frame at contact and clear on rewind.
 
-`LaneSmashRivalMeshes` builds a rolling beetle, a gauntlet brawler and a twin-fin scavenger once per scene. Each has one mesh and a separate instance pool. The vertex shader animates the wheels, eyes, arms, legs and jets using the marker identity to keep the pose stable as the camera moves. The rider can knock each robot left or right with either of its two reactions. Reduced motion replaces all six with a gentle lift.
+`LaneSmashRivalMeshes` builds a rolling beetle, a gauntlet brawler and a twin-fin scavenger once per scene. Each has one mesh and a separate instance pool. The vertex shader animates the wheels, eyes, arms, legs and jets using the marker identity to keep the pose stable as the camera moves.
+
+### Collect reactions
+
+In the unreleased update after build 43, the front wheel triggers one visual choice per Collect pad on every difficulty. A separate random generator keeps the sequence independent of course generation, scoring and ghosts. Pedal Speed, Power Burst, road mines and Robot Chase never roll for a reaction.
+
+- **Airborne, about 60%.** The six [original knockouts](../specs/lane-smash-v36.md#collect-contact) can launch left or right. Reduced motion uses a gentle lift.
+- **Run over, about 40%.** The front wheel compresses the robot to 8% of standing height. It stays fixed to the road, springs up slightly, then flattens again under the rear wheel. The beetle spreads widest, the brawler rebounds highest and the scavenger twists 0.4 turns. Reduced motion removes the rebound, twist and shake and dims the flash.
+
+The first hit has a 30% chance of a squish. Each consecutive flight adds 20 percentage points to that starting chance. Each consecutive squish subtracts 20 instead. This limits runs to four flights or two squishes. A rewind clears both animation pools and the streak.
+
+The rear wheel arrives after an estimated 4 world metres at the speed on contact, bounded to 80–500 ms. The robot rests 3 cm above the road, fades over the last 30% of its animation and retires 500 ms after the second press, even if the rider stops. The scene keeps at most four airborne and four flattened robots.
+
+### Robot Chase
 
 `LaneSmashBarrageSpace` uses `LaneSmashChase` for Kid and the existing shooter rig on the five adult levels. The Kid display reads **Robot Chase**. The lit lane, red strip and score events still come from the rules. The two countdowns use the same deadline. See [the encounter specification](../specs/lane-smash-v36.md).

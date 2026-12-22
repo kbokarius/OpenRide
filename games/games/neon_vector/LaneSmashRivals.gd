@@ -4,14 +4,23 @@ extends Node3D
 const MAX_FLYING := 4
 # Per silhouette: lateral throw, apex height, turns, lifetime.
 const KNOCKOUT := [Vector4(11, 7.5, 2.4, 0.68), Vector4(4.5, 2.6, 0.8, 0.95), Vector4(7, 5, 3, 0.8)]
+const MAX_SQUISHED := 4
+# Per silhouette: flat width, flat length, spring-back between the wheels, settling spin in turns.
+const SQUISH := [Vector4(1.3, 1.08, 0.08, 0.05), Vector4(1.18, 1.3, 0.2, 0.0), Vector4(1.22, 1.22, 0.12, 0.4)]
+const FLAT := 0.08 # Squashed height as a fraction of standing height.
+const ROAD_Y := -0.19 # Pads sit 0.22 above the road. Rest just clear of it.
 const LOOP_S := 12.0
 const RIVAL_SHADER := preload("res://games/neon_vector/rival.gdshader")
 const MESHES := preload("res://games/neon_vector/LaneSmashRivalMeshes.gd")
 
+## Visual only. Picks flight or squish once per contact. Seed it for repeatable tests.
+var squish_rng := RandomNumberGenerator.new()
 var _mats: Array[ShaderMaterial] = []
 var _pools: Array[MultiMesh] = []
 var _used := PackedInt32Array([0, 0, 0])
 var _flights: Array[Dictionary] = []
+var _squishes: Array[Dictionary] = []
+var _streak := 0 # Squishes in a row when positive, flights in a row when negative.
 var _time := 0.0
 var _reduced := false
 
@@ -51,7 +60,7 @@ func _ready() -> void:
 		mm.use_custom_data = true
 		mm.use_colors = true
 		mm.mesh = meshes[i]
-		mm.instance_count = 8 + MAX_FLYING
+		mm.instance_count = 8 + MAX_FLYING + MAX_SQUISHED
 		mm.visible_instance_count = 0
 		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mmi.multimesh = mm
@@ -66,6 +75,8 @@ func _ready() -> void:
 
 func clear() -> void:
 	_flights.clear()
+	_squishes.clear()
+	_streak = 0
 	_used.fill(0)
 	end_frame()
 
@@ -83,6 +94,11 @@ func begin_frame(delta: float, reduced_motion: bool) -> void:
 		body.age += delta
 		if body.age >= body.life: _flights.remove_at(i)
 		else: _throw(body)
+	for i in range(_squishes.size() - 1, -1, -1):
+		var body := _squishes[i]
+		body.age += delta
+		if body.age >= body.life: _squishes.remove_at(i)
+		else: _squish(body)
 
 
 func place(at: Transform3D, variant: int, alpha: float, phase := 0.0) -> void:
@@ -101,6 +117,55 @@ func hit(at: Transform3D, variant: int, seed_value: int, speed_mps: float) -> vo
 		"life": 0.36 if _reduced else KNOCKOUT[variant].w}
 	_flights.append(body)
 	_throw(body)
+
+
+func collect(at: Transform3D, variant: int, seed_value: int, speed_mps: float) -> void:
+	# About 40% squishes. The streak bias caps runs at two squishes or four flights.
+	var squish := squish_rng.randf() < 0.3 - 0.2 * _streak
+	_streak = maxi(_streak, 0) + 1 if squish else mini(_streak, 0) - 1
+	if not squish:
+		hit(at, variant, seed_value, speed_mps)
+		return
+	_run_over(at, variant, seed_value, speed_mps)
+
+
+func _run_over(at: Transform3D, variant: int, seed_value: int, speed_mps: float) -> void:
+	if _squishes.size() >= MAX_SQUISHED: _squishes.pop_front()
+	# The rear axle trails the anchor by 4 m. The clamp keeps a slow rider from stretching the timing.
+	var rear := 4.0 / clampf(speed_mps, 8.0, 50.0)
+	var body := {"at": at, "variant": variant, "side": 1.0 if seed_value % 2 else -1.0,
+		"phase": fposmod(seed_value * 0.618034, 1.0), "rear": rear, "age": 0.0, "life": rear + 0.5}
+	_squishes.append(body)
+	_squish(body)
+
+
+func _squish(body: Dictionary) -> void:
+	var age := float(body.age)
+	# A soft blink at contact and a fainter one under the rear wheel.
+	var flash := 0.25 * exp(-age / 0.05) + 0.12 * exp(-pow((age - float(body.rear)) / 0.03, 2.0))
+	_draw(squish_pose(body), body.variant, 1.0 - smoothstep(0.7, 1.0, age / float(body.life)),
+			flash * (0.4 if _reduced else 1.0), body.phase, 0.0)
+
+
+func squish_pose(body: Dictionary) -> Transform3D:
+	var profile: Vector4 = SQUISH[body.variant]
+	var age := float(body.age)
+	var rear := float(body.rear)
+	var lively := 0.0 if _reduced else 1.0
+	# Contact already shows it part crushed, so the flattening reads at any frame rate.
+	var press_s := maxf(0.4 * rear, 0.06)
+	var down := 1.0 - 0.7 * pow(1.0 - minf(age / press_s, 1.0), 2.0)
+	# It springs back between the wheels, then the rear wheel flattens it again and it quivers.
+	var gap := clampf((age - press_s) / (rear - press_s), 0.0, 1.0)
+	var pressed := down * (1.0 - lively * profile.z * sin(PI * gap * gap))
+	var after := maxf(age - rear, 0.0)
+	var quiver := lively * exp(-10.0 * after) * sin(36.0 * after)
+	var spread := 1.0 + 0.06 * quiver
+	var size := Vector3(lerpf(1.0, profile.x, pressed) * spread,
+			lerpf(1.0, FLAT, pressed) * (1.0 - 0.3 * quiver), lerpf(1.0, profile.y, pressed) * spread)
+	var yaw := float(body.side) * lively * profile.w * TAU * (1.0 - exp(-7.0 * age))
+	# Only the origin's height moves, so the body stays pinned to its road point.
+	return body.at * Transform3D(Basis(Vector3.UP, yaw).scaled(size), Vector3(0.0, ROAD_Y * down, 0.0))
 
 
 func _throw(body: Dictionary) -> void:

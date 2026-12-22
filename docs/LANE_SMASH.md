@@ -1,6 +1,8 @@
 # Lane Smash
 
-[Build 43](specs/lane-smash-v36.md) puts robots on the gold Collect pads at every difficulty. Ride through them in the lit lane to send them flying. Each pad still counts once. In **Kid**, the motorcycle covers 25% more ground at the same cadence until it reaches the speed limit. The resistance and pedal targets stay the same.
+**Unreleased Collect change.** Ride over a robot in the lit lane and it might fly off the track or squash flat under your tires. Both reactions earn the same points for riding in the lane. You don't need to change how you pedal.
+
+[Build 43](specs/lane-smash-v36.md) puts robots on the gold Collect pads at every difficulty. In **Kid**, the motorcycle covers 25% more ground at the same cadence until it reaches the speed limit. The resistance and pedal targets stay the same.
 
 In **Robot Chase**, a flying robot pursues you in place of each incoming bomb in Kid mode. Follow the lit lane. Reach green to pass for **+3,600**. Stay back safely for **0**. Getting caught costs up to **1,800**. The red mines in other lanes still work as before.
 

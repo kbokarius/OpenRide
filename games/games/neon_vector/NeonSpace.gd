@@ -635,7 +635,7 @@ func _events(rules: NeonRules, visual_lane: float) -> void:
 					_collected[key] = at
 					if rival:
 						knockout_count += 1
-						rivals.hit(pose(anchor, lateral, 0.22), style % 3, style, rules.speed_kph / 3.6 * STRETCH)
+						rivals.collect(pose(anchor, lateral, 0.22), style % 3, style, rules.speed_kph / 3.6 * STRETCH)
 					_explode(pose(anchor, lateral, 0.65).origin, color)
 					target_hit.emit(bucket)
 				if _collected.has(key):
